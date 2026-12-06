@@ -7,6 +7,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `TRUSTED_PROXIES`: IP addresses or CIDR networks of reverse proxies that
+  reach the console from a public or Tailscale address.
+
 ### Removed
 
 - `TRUST_PROXY_HOPS`. The console now trusts `X-Forwarded-*` headers from

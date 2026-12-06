@@ -16,6 +16,6 @@ export default defineConfig({
             RELAY_STATS_URL: 'http://relay.test:8080'
         },
         setupFiles: ['./src/test/setup.ts'],
-        include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs']
+        include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs', 'server/**/*.test.mjs']
     }
 });

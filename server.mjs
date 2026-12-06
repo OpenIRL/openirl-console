@@ -9,17 +9,23 @@ import compression from 'compression';
 import express from 'express';
 import morgan from 'morgan';
 
+import {trustProxySetting} from './server/trustedProxies.mjs';
+
 const buildPath = path.resolve(process.argv[2] ?? 'build/server/index.js');
 const build = await import(url.pathToFileURL(buildPath).href);
 const clientDir = path.resolve(path.dirname(buildPath), '..', 'client');
 
 const app = express();
 app.disable('x-powered-by');
-// X-Forwarded-* count only when the connection comes from a loopback, link-local
-// or private address: a reverse proxy on the same host or network (Traefik,
-// nginx, Coolify). A browser that connects directly from the internet cannot
-// choose its address or scheme with these headers.
-app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+// X-Forwarded-* count only from trusted proxies, see server/trustedProxies.mjs.
+let trustProxy;
+try {
+    trustProxy = trustProxySetting(process.env.TRUSTED_PROXIES);
+} catch (error) {
+    console.error(`[console] ${error.message}`);
+    process.exit(1);
+}
+app.set('trust proxy', trustProxy);
 app.use(compression());
 app.use('/assets', express.static(path.join(clientDir, 'assets'), {immutable: true, maxAge: '1y'}));
 app.use(express.static(clientDir));

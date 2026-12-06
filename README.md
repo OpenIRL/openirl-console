@@ -117,6 +117,7 @@ template.
 | `RELAY_API_KEY` | yes | none | Bearer key for the relay's management API. Create one with `/api/v1/keys` or use the bootstrap key from the relay's first-start log. |
 | `RELAY_STATS_URL` | no | `http://relay:8080` | Base URL of the relay's public listener (`/stats/*`), as reachable from the console server. |
 | `RELAY_STATS_PUBLIC_URL` | no | empty | Base URL of the stats endpoint as reachable by viewers and tools. Used for the per-player stats links. Empty hides the links. |
+| `TRUSTED_PROXIES` | no | empty | Comma-separated IP addresses or CIDR networks of reverse proxies that reach the console from a public or Tailscale address, for example `198.51.100.7, 100.64.0.0/10`. Proxies on loopback and private addresses are trusted without it. See [Reverse proxy](#reverse-proxy). |
 | `NODE_ENV` | no | `production` in the Docker image | When `production`, the session cookie is marked `Secure` and is only sent over HTTPS. |
 
 Trailing slashes in the URL variables are removed. The defaults in
@@ -133,10 +134,10 @@ The production server (`server.mjs`) listens on port 3000 unless
 
 ### Reverse proxy
 
-The console needs no setting for a reverse proxy. It reads the scheme, host
-and client address from `X-Forwarded-*` headers only when the connection
-comes from a loopback, link-local or private address, which is where a proxy
-on the same host or Docker network connects from: Traefik in the Relay stack,
+A reverse proxy on the same host or network needs no setting. The console
+reads the scheme, host and client address from `X-Forwarded-*` headers only
+when the connection comes from a loopback, link-local or private address,
+which is where a proxy on the same host or Docker network connects from: Traefik in the Relay stack,
 Coolify (Traefik or Caddy), or your own nginx. A browser that reaches the
 console directly over the internet cannot choose its address or scheme with
 these headers. `e2e/proxy/run.sh` tests these setups.
@@ -153,9 +154,12 @@ location / {
 }
 ```
 
-A proxy that reaches the console from a public address, for example from
-another server over the internet, is not trusted: logins through it fail with
-400. Put the console and the proxy on a private network instead.
+A proxy that reaches the console from any other address, for example from
+another server over the internet or over Tailscale (`100.64.0.0/10`), is not
+trusted unless you list it in `TRUSTED_PROXIES`. Without that, logins through
+it fail with 400: the console sees `http` while the browser sends an `https`
+origin. List only addresses that belong to your proxies: a client connecting
+from a listed address can set the headers itself.
 
 ### The password hash in `.env`
 

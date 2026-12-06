@@ -56,11 +56,16 @@ echo "==> networks, console, proxies, clients"
 docker network create --subnet $INTERNET.0/24 $p-internet >/dev/null
 docker network create --subnet $INTERNAL.0/24 $p-internal >/dev/null
 
-docker run -d --name $p-console --network $p-internal --ip $INTERNAL.5 \
-    -e UI_PASSWORD_HASH="$hash" -e SESSION_SECRET=proxy-test -e RELAY_API_KEY=unused \
-    -e RELAY_API_URL=http://127.0.0.1:9 -e RELAY_STATS_URL=http://127.0.0.1:9 \
-    $image >/dev/null
-docker network connect --ip $CONSOLE_PUBLIC $p-internet $p-console
+# $1: TRUSTED_PROXIES for the console (may be empty).
+start_console() {
+    docker rm -f $p-console >/dev/null 2>&1 || true
+    docker run -d --name $p-console --network $p-internal --ip $INTERNAL.5 \
+        -e UI_PASSWORD_HASH="$hash" -e SESSION_SECRET=proxy-test -e RELAY_API_KEY=unused \
+        -e RELAY_API_URL=http://127.0.0.1:9 -e RELAY_STATS_URL=http://127.0.0.1:9 \
+        -e TRUSTED_PROXIES="$1" $image >/dev/null
+    docker network connect --ip $CONSOLE_PUBLIC $p-internet $p-console
+}
+start_console ""
 
 docker run -d --name $p-nginx --network $p-internal --ip $INTERNAL.20 \
     -v "$here/nginx.conf:/etc/nginx/conf.d/default.conf:ro" -v "$work:/certs:ro" \
@@ -168,6 +173,22 @@ scenario "traefik :443 (Coolify)" "https://console.test" "$TRAEFIK"
 scenario "traefik :8443 (Relay stack UI port)" "https://console.test:8443" "$TRAEFIK"
 scenario "caddy :443 (Coolify)" "https://console.test" "$CADDY"
 scenario "nginx -> traefik" "https://console.test:9443" "$NGINX"
+
+# A proxy on a public address is not trusted unless listed: the console sees
+# http while the browser sends an https origin.
+restart_console
+out=$(login a "https://console.test:10443" "$NGINX" "$PASSWORD")
+check "nginx over the public network, not listed: login refused" 400 "${out%% *}"
+
+echo "==> TRUSTED_PROXIES=$INTERNET.16/28 (the nginx's public address)"
+start_console "$INTERNET.16/28"
+scenario "nginx over the public network, listed as CIDR" "https://console.test:10443" "$NGINX"
+scenario "direct, with the list set" "http://$CONSOLE_PUBLIC:3000" "$CONSOLE_PUBLIC"
+
+out=$(docker run --rm -e UI_PASSWORD_HASH=x -e SESSION_SECRET=x -e RELAY_API_KEY=x \
+    -e TRUSTED_PROXIES="10.0.0.1, proxy.example" $image 2>&1 >/dev/null; echo "exit $?")
+check "invalid TRUSTED_PROXIES stops the start" "exit 1" "$(echo "$out" | tail -1)"
+check "invalid TRUSTED_PROXIES names the entry" yes "$(echo "$out" | grep -q 'TRUSTED_PROXIES: "proxy.example"' && echo yes || echo no)"
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures check(s) failed"
