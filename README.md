@@ -128,8 +128,9 @@ relay advertises. Set `RELAY_PUBLIC_HOST` on the relay, not on the console.
 If it is not set, stream and key management still works, but no connection
 URLs are shown.
 
-The production server (`react-router-serve`) listens on port 3000 unless
-`PORT` is set.
+The production server (`server.mjs`) listens on port 3000 unless
+`PORT` is set. It trusts the `X-Forwarded-*` headers of one proxy in front of
+it (`TRUST_PROXY_HOPS`, default 1), as in the Relay stack with Traefik.
 
 ### The password hash in `.env`
 
@@ -199,7 +200,7 @@ Other scripts:
 | `npm run check:plugin-free` | Fails if plugin-specific code is in `src/` or `e2e/` (see [Plugins](#plugins)). |
 | `npm run check:client-bundle` | After a build: fails if `build/client/` holds a value of the server configuration, a default relay URL, server module code or a source map. |
 | `npm run build` | Build the client and server bundles into `build/`. |
-| `npm start` | Serve the production build with `react-router-serve`. |
+| `npm start` | Serve the production build with `server.mjs`. |
 
 Build the Docker image locally. It contains no plugins:
 
