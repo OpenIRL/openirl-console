@@ -16,7 +16,8 @@ WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY --from=build /app/package.json ./package.json
+COPY server.mjs ./server.mjs
 COPY LICENSE.md LICENSING.md /usr/share/licenses/openirl-console/
 EXPOSE 3000
 USER node
-CMD ["./node_modules/.bin/react-router-serve", "./build/server/index.js"]
+CMD ["node", "server.mjs", "./build/server/index.js"]
