@@ -12,12 +12,13 @@ import {relayErrorMessage} from '~/api/relayErrors.server';
 import {createStream, listStreams} from '~/api/services/streams.server';
 import AddStreamDialog from '~/App/components/Streams/AddStreamDialog';
 import StreamsTable, {type StreamRow} from '~/App/components/Streams/StreamsTable';
+import {streamPagePath} from '~/utils/streamPath';
 
 export async function loader() {
     const streams = await listStreams();
     return {
         streams: streams.map((stream): StreamRow => ({
-            ingest_key: stream.ingest_key,
+            id: stream.id,
             name: stream.name,
             live: stream.live,
             players: stream.players,
@@ -46,7 +47,7 @@ export async function action({request}: Route.ActionArgs) {
             ...(ingestKey ? {ingest_key: ingestKey} : {}),
             ...(egressKey ? {egress_keys: [egressKey]} : {})
         });
-        return {ok: true, created: created.ingest_key};
+        return {ok: true, created: created.id};
     } catch (error) {
         if (error instanceof RelayApiError) {
             return data({error: relayErrorMessage(error)}, {status: error.status});
@@ -83,7 +84,7 @@ const StreamsPage: FC<Route.ComponentProps> = ({loaderData}) => {
             <StreamsTable
         streams={streams}
         onAdd={() => setAddDialogOpen(true)}
-        onOpen={(ingestKey) => navigate(`/streams/${ingestKey}`)}
+        onOpen={(id) => navigate(streamPagePath(id))}
             />
 
             <AddStreamDialog open={addDialogOpen} onClose={() => setAddDialogOpen(false)} />

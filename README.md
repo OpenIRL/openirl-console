@@ -41,8 +41,9 @@ environment. Create additional keys against the relay directly if needed.
 
 ## Requirements
 
-- OpenIRL Relay. The console uses the relay's `/api/v1` management API and
-  its public `/stats/*` endpoints. The old SRT-Live-Server API is not
+- OpenIRL Relay with stream ids (`/api/v1/streams/<id>`; the first Relay
+  release after 2.0.1). The console uses the relay's `/api/v1` management API
+  and its public `/stats/*` endpoints. The old SRT-Live-Server API is not
   supported.
 - A relay that reports `url_template` for its advertised protocols. Against
   an older relay, no connection URLs are shown.
@@ -260,8 +261,9 @@ A plugin is a directory with:
 | `index.server.ts` | `defineServerPlugin`: stream detail `loader` data and form `intents` |
 | `index.ts` | `defineClientPlugin`: stream detail `section` and `liveStatsAction` components |
 
-Plugins import the console only through `~/plugins/api` (types and the
-`define*` helpers), `~/plugins/ui` (shared components, `TimeSeriesChart`,
+Plugins import the console only through `~/plugins/api` (types, the
+`define*` helpers and `streamPagePath(id)` for links to a stream's page),
+`~/plugins/ui` (shared components, `TimeSeriesChart`,
 format and mask helpers) and `~/plugins/relayPlugin.server` (calls to the
 plugin's own namespace `/api/v1/plugins/<name>/…`, plus streams and system).
 The browser still never talks to the relay.

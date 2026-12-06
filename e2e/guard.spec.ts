@@ -7,7 +7,7 @@ test.use({storageState: {cookies: [], origins: []}});
 const pages: [path: string, location: string][] = [
     ['/', '/streams'],
     ['/streams', '/login?to=%2Fstreams'],
-    [`/streams/${LIVE_STREAM.ingestKey}`, `/login?to=%2Fstreams%2F${LIVE_STREAM.ingestKey}`],
+    [`/streams/${LIVE_STREAM.id}`, `/login?to=%2Fstreams%2F${LIVE_STREAM.id}`],
     ['/system', '/login?to=%2Fsystem']
 ];
 
@@ -35,10 +35,10 @@ for (const [path, location] of pages) {
 
 const actions: [path: string, intent: string][] = [
     ['/streams?index', 'create'],
-    [`/streams/${LIVE_STREAM.ingestKey}`, 'rename'],
-    [`/streams/${LIVE_STREAM.ingestKey}`, 'add-egress'],
-    [`/streams/${LIVE_STREAM.ingestKey}`, 'remove-egress'],
-    [`/streams/${LIVE_STREAM.ingestKey}`, 'delete']
+    [`/streams/${LIVE_STREAM.id}`, 'rename'],
+    [`/streams/${LIVE_STREAM.id}`, 'add-egress'],
+    [`/streams/${LIVE_STREAM.id}`, 'remove-egress'],
+    [`/streams/${LIVE_STREAM.id}`, 'delete']
 ];
 
 for (const [path, intent] of actions) {
@@ -76,7 +76,7 @@ test.describe('with a session', () => {
     test.use({storageState: SESSION_FILE});
 
     test('rejects a form post from a foreign origin', async ({request, relay}) => {
-        const response = await request.post(`/streams/${LIVE_STREAM.ingestKey}`, {
+        const response = await request.post(`/streams/${LIVE_STREAM.id}`, {
             form: {intent: 'delete'},
             headers: {Origin: 'https://attacker.example'},
             maxRedirects: 0
@@ -87,13 +87,13 @@ test.describe('with a session', () => {
     });
 
     test('accepts a form post from its own origin', async ({request, relay, baseURL}) => {
-        const response = await request.post(`/streams/${LIVE_STREAM.ingestKey}`, {
+        const response = await request.post(`/streams/${LIVE_STREAM.id}`, {
             form: {intent: 'rename', name: 'Same origin'},
             headers: {Origin: baseURL!},
             maxRedirects: 0
         });
 
         expect(response.status()).toBe(200);
-        expect(await relay.writes()).toEqual([`PATCH /api/v1/streams/${LIVE_STREAM.ingestKey}`]);
+        expect(await relay.writes()).toEqual([`PATCH /api/v1/streams/${LIVE_STREAM.id}`]);
     });
 });

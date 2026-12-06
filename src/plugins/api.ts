@@ -43,6 +43,8 @@ export type PluginManifest = {
 
 /** What every stream detail extension gets to know about the page. */
 export type StreamDetailContext = {
+    /** The relay's stream id; link to the stream detail page with streamPagePath(id). */
+    streamId: number;
     ingestKey: string;
     live: boolean;
     /** A navigation or form submission is in flight. */
@@ -78,6 +80,10 @@ export type ClientPlugin<Data = unknown> = {
         liveStatsAction?: ComponentType<StreamDetailSlotProps<Data>>;
     };
 };
+
+/** The stream detail page of a stream. Link by id, never by key: keys are credentials. */
+// Relative: routes.ts loads this module without the ~ alias.
+export {streamPagePath} from '../utils/streamPath';
 
 export const defineServerPlugin = <Data>(plugin: ServerPlugin<Data>): ServerPlugin<Data> => plugin;
 

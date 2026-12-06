@@ -5,7 +5,7 @@ import {DEFAULT_PLUGINS, EXAMPLE_GREETING, LIVE_STREAM, OFFLINE_STREAM} from './
 
 test.skip(!process.env.E2E_EXAMPLE_PLUGIN, 'needs the example plugin linked into the build');
 
-const livePage = `/streams/${LIVE_STREAM.ingestKey}`;
+const livePage = `/streams/${LIVE_STREAM.id}`;
 
 test.describe('while the relay has the plugin loaded', () => {
     test.use({plugins: [...DEFAULT_PLUGINS, 'example']});
@@ -37,7 +37,7 @@ test.describe('while the relay has the plugin loaded', () => {
     });
 
     test('hides the live-stats action while the stream is offline', async ({page}) => {
-        await page.goto(`/streams/${OFFLINE_STREAM.ingestKey}`);
+        await page.goto(`/streams/${OFFLINE_STREAM.id}`);
 
         await expect(page.getByTestId('example-section')).toContainText('Pings: 0');
         await expect(page.getByRole('button', {name: 'Ping'})).toBeHidden();

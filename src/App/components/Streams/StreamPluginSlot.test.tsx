@@ -24,7 +24,7 @@ vi.mock('~/plugins/installedUi', () => ({
     }
 }));
 
-const context = {ingestKey: 'live_a', live: true, busy: false, selfAction: '/streams/live_a'};
+const context = {streamId: 1, ingestKey: 'live_a', live: true, busy: false, selfAction: '/streams/1'};
 
 describe('StreamPluginSlot', () => {
     it('renders the slot of every active plugin with its data', () => {

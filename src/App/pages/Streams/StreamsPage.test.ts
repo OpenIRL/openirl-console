@@ -9,7 +9,8 @@ import {action, loader} from './StreamsPage';
 
 vi.mock('~/api/services/streams.server', () => ({listStreams: vi.fn(), createStream: vi.fn()}));
 
-const mapping = (ingestKey: string): StreamMapping => ({
+const mapping = (ingestKey: string, id = 1): StreamMapping => ({
+    id,
     ingest_key: ingestKey,
     name: 'Main studio',
     egress_keys: ['play_secret_1', 'play_secret_2'],
@@ -29,13 +30,13 @@ const post = (fields: Record<string, string>) => {
 beforeEach(() => vi.resetAllMocks());
 
 describe('StreamsPage loader', () => {
-    it('returns the shown fields of each stream, the number of player keys but not the keys', async () => {
-        vi.mocked(listStreams).mockResolvedValue([mapping('live_a')]);
+    it('returns the shown fields of each stream, the number of player keys but no key', async () => {
+        vi.mocked(listStreams).mockResolvedValue([mapping('live_a', 4)]);
 
         expect(await loader()).toStrictEqual({
             streams: [
                 {
-                    ingest_key: 'live_a',
+                    id: 4,
                     name: 'Main studio',
                     live: false,
                     players: 0,
@@ -55,12 +56,12 @@ describe('StreamsPage loader', () => {
 
 describe('StreamsPage action', () => {
     it('creates a stream with a trimmed name and lets the relay generate the keys', async () => {
-        vi.mocked(createStream).mockResolvedValue(mapping('live_generated'));
+        vi.mocked(createStream).mockResolvedValue(mapping('live_generated', 9));
 
         const result = await post({intent: 'create', name: '  Main studio  ', ingest_key: ' ', egress_key: ''});
 
         expect(createStream).toHaveBeenCalledWith({name: 'Main studio'});
-        expect(result).toEqual({ok: true, created: 'live_generated'});
+        expect(result).toEqual({ok: true, created: 9});
     });
 
     it('passes custom ingest and player keys', async () => {

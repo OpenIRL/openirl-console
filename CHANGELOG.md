@@ -7,6 +7,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- Stream pages are addressed by the stream id (`/streams/<id>`) instead of
+  the ingest key, so the key no longer ends up in browser history, bookmarks,
+  screen shares or access logs. Old links with the key redirect to the id. The
+  access log leaves out query strings and redacts old key-style stream paths.
+
+### Changed
+
+- **Breaking:** requires a Relay with stream ids (`/api/v1/streams/<id>`).
+- Console plugins get the stream id (`streamId`) on the stream detail page and
+  link to a stream with `streamPagePath(id)` from `~/plugins/api`.
+
 ### Added
 
 - `TRUSTED_PROXIES`: IP addresses or CIDR networks of reverse proxies that

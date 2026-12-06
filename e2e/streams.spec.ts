@@ -9,7 +9,7 @@ test('lists the streams and opens one', async ({page}) => {
     await expect(page.getByRole('row', {name: new RegExp(OFFLINE_STREAM.name)})).toBeVisible();
 
     await page.getByText(LIVE_STREAM.name).click();
-    await expect(page).toHaveURL(`/streams/${LIVE_STREAM.ingestKey}`);
+    await expect(page).toHaveURL(`/streams/${LIVE_STREAM.id}`);
 });
 
 test('creates a stream with generated keys', async ({page}) => {
@@ -37,13 +37,14 @@ test('creates a stream with custom keys', async ({page, request}) => {
     await dialog.getByRole('button', {name: 'Add stream'}).click();
     await expect(dialog).toBeHidden();
 
-    const created = await request.get(`${RELAY_URL}/api/v1/streams/live_custom01`, {
+    const streams = await request.get(`${RELAY_URL}/api/v1/streams`, {
         headers: {Authorization: `Bearer ${RELAY_KEY}`}
     });
-    expect(await created.json()).toMatchObject({
+    expect(await streams.json()).toContainEqual(expect.objectContaining({
         name: 'Custom keys',
+        ingest_key: 'live_custom01',
         egress_keys: ['play_custom01']
-    });
+    }));
 });
 
 test('shows an alert when the relay rejects the stream', async ({page}) => {

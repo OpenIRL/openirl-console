@@ -1,8 +1,8 @@
 import {expect, test} from './fixtures.ts';
 import {LIVE_STREAM, OFFLINE_STREAM} from './seed.ts';
 
-const livePage = `/streams/${LIVE_STREAM.ingestKey}`;
-const offlinePage = `/streams/${OFFLINE_STREAM.ingestKey}`;
+const livePage = `/streams/${LIVE_STREAM.id}`;
+const offlinePage = `/streams/${OFFLINE_STREAM.id}`;
 
 test.beforeEach(({page}) => {
     page.on('dialog', (dialog) => dialog.accept());
@@ -76,6 +76,23 @@ test('deletes the stream', async ({page}) => {
 
     await expect(page).toHaveURL('/streams');
     await expect(page.getByRole('row', {name: new RegExp(OFFLINE_STREAM.name)})).toBeHidden();
+});
+
+test('sends an old link with the ingest key to the stream id', async ({page, request}) => {
+    const response = await request.get(`/streams/${LIVE_STREAM.ingestKey}`, {maxRedirects: 0});
+
+    expect(response.status()).toBe(301);
+    expect(response.headers().location).toBe(`/streams/${LIVE_STREAM.id}`);
+
+    await page.goto(`/streams/${LIVE_STREAM.ingestKey}`);
+    await expect(page).toHaveURL(`/streams/${LIVE_STREAM.id}`);
+    await expect(page.getByRole('heading', {name: LIVE_STREAM.name})).toBeVisible();
+});
+
+test('answers 404 for an unknown stream id', async ({page}) => {
+    const response = await page.goto('/streams/999');
+
+    expect(response?.status()).toBe(404);
 });
 
 test('answers 404 for an unknown stream', async ({page}) => {

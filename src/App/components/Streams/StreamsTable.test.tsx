@@ -6,7 +6,7 @@ import {describe, expect, it, vi} from 'vitest';
 import StreamsTable, {type StreamRow} from './StreamsTable';
 
 const stream = (overrides: Partial<StreamRow>): StreamRow => ({
-    ingest_key: 'live_a',
+    id: 1,
     name: 'Main studio',
     player_keys: 2,
     live: true,
@@ -29,7 +29,7 @@ describe('StreamsTable', () => {
     it('shows status, viewers and player keys per stream', () => {
         render(
             <StreamsTable
-        streams={[stream({}), stream({ingest_key: 'live_b', name: '', live: false, players: 0, player_keys: 1})]}
+        streams={[stream({}), stream({id: 2, name: '', live: false, players: 0, player_keys: 1})]}
         onAdd={() => {}}
         onOpen={() => {}}
             />
@@ -40,13 +40,13 @@ describe('StreamsTable', () => {
         expect(idle).toHaveTextContent(/\(unnamed\).*Idle.*—.*1/);
     });
 
-    it('opens a stream by its ingest key', async () => {
+    it('opens a stream by its id', async () => {
         const onOpen = vi.fn();
         render(<StreamsTable streams={[stream({})]} onAdd={() => {}} onOpen={onOpen} />);
 
         await userEvent.click(screen.getByText('Main studio'));
 
-        expect(onOpen).toHaveBeenCalledWith('live_a');
+        expect(onOpen).toHaveBeenCalledWith(1);
     });
 
     it('renders the UTC date on the server, the local one in the browser', () => {

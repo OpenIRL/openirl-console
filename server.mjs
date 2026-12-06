@@ -7,8 +7,8 @@ import url from 'node:url';
 import {createRequestHandler} from '@react-router/express';
 import compression from 'compression';
 import express from 'express';
-import morgan from 'morgan';
 
+import {requestLog} from './server/requestLog.mjs';
 import {trustProxySetting} from './server/trustedProxies.mjs';
 
 const buildPath = path.resolve(process.argv[2] ?? 'build/server/index.js');
@@ -30,7 +30,7 @@ app.use(compression());
 app.use('/assets', express.static(path.join(clientDir, 'assets'), {immutable: true, maxAge: '1y'}));
 app.use(express.static(clientDir));
 app.use(express.static('public', {maxAge: '1h'}));
-app.use(morgan('tiny'));
+app.use(requestLog());
 // The login rate limit keys on this address. Always overwrite what the client
 // sent; req.ip skips only the trusted proxies above.
 app.use((req, _res, next) => {

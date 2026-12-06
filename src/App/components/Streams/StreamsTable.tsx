@@ -10,7 +10,7 @@ import {formatUtcDate} from '~/utils/format';
 
 /** What the list shows of a stream: the number of player keys, not the keys. */
 export type StreamRow = {
-    ingest_key: string;
+    id: number;
     name: string;
     live: boolean;
     players: number;
@@ -21,7 +21,7 @@ export type StreamRow = {
 type StreamsTableProps = {
     streams: StreamRow[];
     onAdd: () => void;
-    onOpen: (ingestKey: string) => void;
+    onOpen: (id: number) => void;
 };
 
 const StreamsTable: FC<StreamsTableProps> = ({
@@ -65,9 +65,9 @@ const StreamsTable: FC<StreamsTableProps> = ({
                 <tbody>
                     {streams.map((stream) => (
                         <tr
-              key={stream.ingest_key}
+              key={stream.id}
               className="stream-row"
-              onClick={() => onOpen(stream.ingest_key)}
+              onClick={() => onOpen(stream.id)}
                         >
                             <td>
                                 <span className="name">{stream.name ? stream.name : '(unnamed)'}</span>
