@@ -99,7 +99,10 @@ describe('streamDetailData', () => {
             'openirl.d': {streamDetail: {intents: {}}}
         };
 
-        const data = await streamDetailData(serverPlugins, ['openirl.a', 'openirl.b', 'openirl.d'], 'live/main');
+        const data = await streamDetailData(serverPlugins, ['openirl.a', 'openirl.b', 'openirl.d'], {
+            streamId: 3,
+            ingestKey: 'live/main'
+        });
 
         expect(data).toEqual({'openirl.a': {key: 'live/main'}, 'openirl.b': null});
         expect(serverPlugins['openirl.c'].streamDetail?.loader).not.toHaveBeenCalled();

@@ -17,8 +17,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - **Breaking:** requires a Relay with stream ids (`/api/v1/streams/<id>`).
-- Console plugins get the stream id (`streamId`) on the stream detail page and
-  link to a stream with `streamPagePath(id)` from `~/plugins/api`.
+- Console plugins get the stream id (`streamId`) on the stream detail page,
+  in its server `loader` and `intents` as well, and call their relay routes by
+  id. They link to a stream with `streamPagePath(id)` from `~/plugins/api`.
 
 ### Added
 

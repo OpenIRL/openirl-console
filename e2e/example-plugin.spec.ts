@@ -33,7 +33,7 @@ test.describe('while the relay has the plugin loaded', () => {
         await page.getByRole('button', {name: 'Ping'}).click();
 
         await expect(section).toContainText('Pings: 1');
-        expect(await relay.writes()).toEqual([`POST /api/v1/plugins/example/streams/${LIVE_STREAM.ingestKey}`]);
+        expect(await relay.writes()).toEqual([`POST /api/v1/plugins/example/streams/${LIVE_STREAM.id}`]);
     });
 
     test('hides the live-stats action while the stream is offline', async ({page}) => {

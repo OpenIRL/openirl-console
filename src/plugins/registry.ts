@@ -6,7 +6,7 @@
 // does not resolve: runtime imports stay relative.
 import type {SystemInfo} from '~/api/services/system.server';
 
-import {CONSOLE_PLUGIN_API_VERSION, type ServerPlugin} from './api';
+import {CONSOLE_PLUGIN_API_VERSION, type ServerPlugin, type StreamRef} from './api';
 import type {InstalledPlugin} from './installed';
 
 /**
@@ -67,12 +67,12 @@ export function pluginNav(plugins: InstalledPlugin[], active: string[]): PluginN
 export async function streamDetailData(
     serverPlugins: Record<string, ServerPlugin>,
     active: string[],
-    ingestKey: string
+    stream: StreamRef
 ): Promise<Record<string, unknown>> {
     const entries = await Promise.all(
         active.flatMap((id) => {
             const loader = serverPlugins[id]?.streamDetail?.loader;
-            return loader ? [loader({ingestKey}).then((data) => [id, data] as const, () => [id, null] as const)] : [];
+            return loader ? [loader(stream).then((data) => [id, data] as const, () => [id, null] as const)] : [];
         })
     );
     return Object.fromEntries(entries);

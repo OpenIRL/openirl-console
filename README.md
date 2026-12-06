@@ -258,7 +258,7 @@ A plugin is a directory with:
 | File | Content |
 |------|---------|
 | `plugin.ts` | manifest: relay plugin `id`, `apiVersion`, `summary`, optional `pages` (path, route file, nav entry); plain data, `satisfies PluginManifest` |
-| `index.server.ts` | `defineServerPlugin`: stream detail `loader` data and form `intents` |
+| `index.server.ts` | `defineServerPlugin`: stream detail `loader` data and form `intents`; both get the stream as `{streamId, ingestKey}` and call the relay by id |
 | `index.ts` | `defineClientPlugin`: stream detail `section` and `liveStatsAction` components |
 
 Plugins import the console only through `~/plugins/api` (types, the

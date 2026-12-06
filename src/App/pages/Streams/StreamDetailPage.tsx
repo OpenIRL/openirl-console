@@ -64,7 +64,7 @@ export async function loader({params}: Route.LoaderArgs) {
 
     // Installed console plugins the relay has loaded, and their loader data.
     const active = activePluginIds(installedPlugins, system);
-    const pluginData = await streamDetailData(serverPlugins, active, mapping.ingest_key);
+    const pluginData = await streamDetailData(serverPlugins, active, {streamId: mapping.id, ingestKey: mapping.ingest_key});
 
     // The player keys reach the page inside the URLs only.
     const shown = pick(mapping, ['id', 'ingest_key', 'name', 'players']);
@@ -115,7 +115,7 @@ export async function action({request, params}: Route.ActionArgs) {
         const pluginIntent = typeof intent === 'string' ? findIntent(serverPlugins, intent) : null;
         if (pluginIntent) {
             const {ingest_key: ingestKey} = await getStream(id);
-            await pluginIntent({ingestKey, form});
+            await pluginIntent({streamId: id, ingestKey, form});
             return {ok: true};
         }
     } catch (error) {

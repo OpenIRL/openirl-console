@@ -164,7 +164,7 @@ describe('StreamDetailPage loader', () => {
 
         const result = await load();
 
-        expect(plugin.loader).toHaveBeenCalledWith({ingestKey: KEY});
+        expect(plugin.loader).toHaveBeenCalledWith({streamId: ID, ingestKey: KEY});
         expect(result.plugins).toEqual({active: ['test.plugin'], data: {'test.plugin': {greeting: 'hi'}}});
     });
 });
@@ -231,7 +231,8 @@ describe('StreamDetailPage action', () => {
 
         expect(getStream).toHaveBeenCalledWith(ID);
         expect(plugin.ping).toHaveBeenCalledTimes(1);
-        const [{ingestKey, form}] = plugin.ping.mock.calls[0];
+        const [{streamId, ingestKey, form}] = plugin.ping.mock.calls[0];
+        expect(streamId).toBe(ID);
         expect(ingestKey).toBe(KEY);
         expect(form.get('extra')).toBe('1');
         expect(result).toEqual({ok: true});

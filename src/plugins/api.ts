@@ -53,14 +53,21 @@ export type StreamDetailContext = {
     selfAction: string;
 };
 
+/**
+ * The stream a server part works on. Call the relay with the id
+ * (`/streams/${streamId}` in the plugin's namespace): keys are credentials and
+ * stay out of paths. The key is there for request bodies.
+ */
+export type StreamRef = {streamId: number; ingestKey: string};
+
 export type StreamDetailServer<Data> = {
     /** Extra data for the stream detail page; a rejection degrades to `null`. */
-    loader?: (args: {ingestKey: string}) => Promise<Data>;
+    loader?: (args: StreamRef) => Promise<Data>;
     /**
    * Form intents (`<input name="intent" value="…">`) the page action hands to
    * the plugin. A thrown RelayApiError shows as the page's error alert.
    */
-    intents?: Record<string, (args: {ingestKey: string; form: FormData}) => Promise<void>>;
+    intents?: Record<string, (args: StreamRef & {form: FormData}) => Promise<void>>;
 };
 
 export type ServerPlugin<Data = unknown> = {
