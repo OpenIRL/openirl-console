@@ -1,0 +1,143 @@
+# Release: ONE image for everyone. Publishing a GitHub release builds the image
+# and pushes it to GHCR; its tag is the version (e.g. 1.2.3) — no "v" prefix.
+# Pull requests that touch the image build, and a manual run, go through the
+# same steps without pushing: a dry run of the release, plugins included. Only
+# the public repository publishes; elsewhere every run is a dry run.
+#
+# linux/amd64 only, built natively — no QEMU. Emulated arm64 builds ran for
+# hours; the relay it pairs with is amd64-only too.
+name: Release
+
+on:
+  release:
+    types: [ published ]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .dockerignore
+      - Dockerfile
+      - package.json
+      - package-lock.json
+      - react-router.config.ts
+      - vite.config.ts
+      - scripts/link-plugins.mjs
+      - src/plugins/**
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/openirl/openirl-console
+  PUBLISH: ${{ github.event_name == 'release' && github.repository == 'OpenIRL/openirl-console' }}
+
+jobs:
+  release:
+    name: Build, check & push image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from tag
+        id: version
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-dry-run" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Bake the console plugins (the UI of the premium relay plugins) into the
+      # one image, as openirl-relay bakes its plugins. The private plugin repo
+      # lives in a repo variable, never in this file. OpenIRL's repositories
+      # must bake them: without PLUGINS_REPO or PLUGINS_TOKEN the run fails
+      # rather than ship a plugin-free image. Forks, and pull requests from
+      # forks (they get no secrets), build the plugin-free console.
+      - name: Bake console plugins
+        id: plugins
+        if: github.repository_owner == 'OpenIRL' && !github.event.pull_request.head.repo.fork
+        env:
+          GH_TOKEN: ${{ secrets.PLUGINS_TOKEN }}
+          PLUGINS_REPO: ${{ vars.PLUGINS_REPO }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PLUGINS_REPO" ] || [ -z "$GH_TOKEN" ]; then
+            echo "::error::set the repo variable PLUGINS_REPO and the secret PLUGINS_TOKEN; the image needs the console plugins"
+            exit 1
+          fi
+          releases="$(gh api "/repos/$PLUGINS_REPO/releases?per_page=100")"
+          # Prefer the newest STABLE release; only fall back to a prerelease when
+          # no stable one exists yet (mark betas with --prerelease). Drafts are
+          # excluded — they carry no downloadable assets by tag.
+          ref="$(printf '%s' "$releases" | jq -r \
+            'map(select(.draft==false and (.prerelease | not))) | sort_by(.created_at) | reverse | .[0].tag_name // ""')"
+          if [ -z "$ref" ]; then
+            ref="$(printf '%s' "$releases" | jq -r \
+              'map(select(.draft==false)) | sort_by(.created_at) | reverse | .[0].tag_name // ""')"
+          fi
+          if [ -z "$ref" ]; then
+            echo "::error::no plugins release found in $PLUGINS_REPO"
+            exit 1
+          fi
+          echo "resolved plugins release: $ref"
+          # Release assets, never run artifacts: artifacts expire (90 days).
+          gh release download "$ref" -R "$PLUGINS_REPO" -D plugins-download -p 'console-plugins-*.tar.gz'
+          mkdir -p plugins-dist
+          for archive in plugins-download/*.tar.gz; do tar -xzf "$archive" -C plugins-dist; done
+          # A plugin built against another plugin API version fails the build
+          # (validatePlugins in src/plugins/registry.ts). Release packs are
+          # compiled: each plugin comes with plugin.js.
+          count="$(find plugins-dist -mindepth 2 -maxdepth 2 \( -name plugin.js -o -name plugin.ts \) | wc -l)"
+          if [ "$count" -eq 0 ]; then
+            echo "::error::the plugins release $ref holds no plugin"
+            exit 1
+          fi
+          echo "baked $count plugin(s) from $ref"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ env.IMAGE }}:latest
+          # No build cache: its layers would hold plugins-dist/ in this public
+          # repository's cache. Releases are rare; a full build is fine.
+
+      # Every baked plugin must be in the image's server build: its manifest
+      # module ("./installed/<dir>/plugin.js", src/plugins/installed.ts) is
+      # bundled under that name.
+      - name: Check the plugins in the image
+        if: steps.plugins.outcome == 'success'
+        run: |
+          set -euo pipefail
+          container="$(docker create "$IMAGE:latest")"
+          docker cp "$container:/app/build/server/index.js" server-build.js
+          docker rm "$container" >/dev/null
+          missing=0
+          for dir in plugins-dist/*/; do
+            name="$(basename "$dir")"
+            if grep -qF "\"./installed/$name/plugin.js\"" server-build.js; then
+              echo "in the image: $name"
+            else
+              echo "::error::plugin $name is missing from the image"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Log in to GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        if: env.PUBLISH == 'true'
+        run: docker push --all-tags "$IMAGE"

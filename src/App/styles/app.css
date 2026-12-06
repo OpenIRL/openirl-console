@@ -1,0 +1,1160 @@
+/* OpenIRL Console: the openirl design system on Bootstrap 5.
+   Tokens, fonts, radii and the wordmark come from the openirl design system:
+   dark first, light just as complete (it follows the system setting). Signal
+   green is the one accent: the connection stands. Warn and danger only for
+   states. 1px lines instead of shadows; pill buttons and badges. */
+
+:root {
+  color-scheme: dark light;
+
+  /* openirl colour tokens, dark theme */
+  --bg: #0B0F14;
+  --bg-raised: #121923;
+  --bg-raised-hover: #182231;
+  --border: #233140;
+  --border-hover: #3A4D61;
+  --text: #E8EDF2;
+  --text-muted: #93A1B0;
+  --signal: #19E3A1;
+  --signal-tint: rgba(25, 227, 161, 0.12);
+  --on-signal: #04110C;
+  --warn: #FFB020;
+  --danger: #FF5C5C;
+  /* Console additions, derived from the tokens */
+  --danger-tint: rgba(255, 92, 92, 0.12);
+  --neutral-tint: rgba(147, 161, 176, 0.12);
+  /* Fields and nested panels keep the card's tone, a breath lighter, and
+     stand out by their 1px line (as code blocks on openirl.net). */
+  --field-bg: color-mix(in srgb, var(--text) 3%, var(--bg-raised));
+  --outline: color-mix(in srgb, var(--text) 35%, transparent);
+  --outline-hover: color-mix(in srgb, var(--text) 60%, transparent);
+
+  /* openirl radius tokens */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-pill: 50px;
+
+  --font-ui: "DM Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk Variable", "DM Sans Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Bootstrap's own components and utilities follow the tokens. */
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--text);
+  --bs-body-font-family: var(--font-ui);
+  --bs-emphasis-color: var(--text);
+  --bs-secondary-color: var(--text-muted);
+  --bs-border-color: var(--border);
+  --bs-heading-color: var(--text);
+  --bs-success-rgb: 25, 227, 161;
+  --bs-danger-rgb: 255, 92, 92;
+  --bs-warning-rgb: 255, 176, 32;
+  --bs-primary-rgb: 25, 227, 161;
+  --bs-link-color-rgb: 25, 227, 161;
+  --bs-link-hover-color-rgb: 25, 227, 161;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #F6F8FA;
+    --bg-raised: #FFFFFF;
+    --bg-raised-hover: #EEF2F6;
+    --border: #D3DBE3;
+    --border-hover: #B2BFCB;
+    --text: #0B0F14;
+    --text-muted: #4A5866;
+    --signal: #007A56;
+    --signal-tint: rgba(0, 122, 86, 0.10);
+    --on-signal: #FFFFFF;
+    --warn: #8A5A00;
+    --danger: #B42318;
+    --danger-tint: rgba(180, 35, 24, 0.10);
+    --neutral-tint: rgba(74, 88, 102, 0.10);
+
+    --bs-success-rgb: 0, 122, 86;
+    --bs-danger-rgb: 180, 35, 24;
+    --bs-warning-rgb: 138, 90, 0;
+    --bs-primary-rgb: 0, 122, 86;
+    --bs-link-color-rgb: 0, 122, 86;
+    --bs-link-hover-color-rgb: 0, 122, 86;
+  }
+}
+
+body {
+  background-color: var(--bg) !important;
+  color: var(--text) !important;
+  font-family: var(--font-ui);
+  font-size: 0.925rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Mono text is keys, URLs and figures: it reads literally, so no contextual
+   alternates (JetBrains Mono shifts ':' and joins '//' otherwise). */
+code, .font-monospace {
+  font-family: var(--font-mono) !important;
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0;
+  color: inherit;
+  font-size: 0.85em;
+}
+
+p code, li code, .form-text code, .alert code {
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.1em 0.35em;
+}
+
+a {
+  color: var(--signal);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--signal);
+  text-decoration: underline;
+}
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+/* ---- brand: wordmark + product name ---------------------------------------- */
+
+.wordmark {
+  display: block;
+  height: 26px;
+  width: auto;
+}
+
+.wordmark-ink {
+  fill: var(--text);
+}
+
+.wordmark-dot {
+  fill: var(--signal);
+}
+
+.brand-product {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ---- application shell: sidebar + content -------------------------------- */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.sidebar {
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.sidebar .brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 1.35rem 1.25rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar nav {
+  padding: 0.75rem 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 1.25rem;
+  color: var(--text-muted);
+  border-left: 2px solid transparent;
+  font-size: 0.875rem;
+}
+
+.sidebar nav a:hover {
+  color: var(--text);
+}
+
+.sidebar nav a.active {
+  color: var(--text);
+  background: var(--signal-tint);
+  border-left-color: var(--signal);
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sidebar-foot .signout {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.sidebar-foot .signout:hover {
+  color: var(--text);
+}
+
+.content {
+  padding: 1.75rem 2rem 3rem;
+  max-width: 1200px;
+  width: 100%;
+  /* Grid items default to min-width:auto and refuse to shrink below their
+     content's min-content — that lets a wide chart/table push the whole page
+     wider than the viewport. Allow the column to shrink; wide children scroll
+     inside their own responsive wrappers instead. */
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .app-shell {
+    /* minmax(0, 1fr) — not plain 1fr — so the content column can shrink below
+       its content's intrinsic width and the page fits narrow phones (~402px). */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar {
+    position: static;
+    height: auto;
+  }
+  .sidebar nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0;
+  }
+  .sidebar nav a {
+    border-left: none;
+    border-bottom: 2px solid transparent;
+  }
+  .sidebar nav a.active {
+    border-bottom-color: var(--signal);
+  }
+  .sidebar-foot {
+    display: none;
+  }
+  .content {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+}
+
+/* ---- page headers --------------------------------------------------------- */
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.page-head h1 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.crumb {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.35rem;
+  display: block;
+}
+
+.crumb a {
+  color: var(--text-muted);
+}
+
+.crumb a:hover {
+  color: var(--text);
+}
+
+/* ---- status LED + pill ---------------------------------------------------- */
+
+.led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border-hover);
+  flex-shrink: 0;
+}
+
+.led.live {
+  background: var(--signal);
+  box-shadow: 0 0 7px 1px var(--signal-tint);
+  animation: led-pulse 2s ease-in-out infinite;
+}
+
+@keyframes led-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .led.live { animation: none; }
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.8rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: transparent;
+}
+
+.status-pill.live {
+  border: 1px solid var(--signal);
+  color: var(--signal);
+}
+
+.status-pill.idle {
+  border: 1px solid var(--border-hover);
+  color: var(--text-muted);
+}
+
+/* ---- panels (Bootstrap cards restyled) ------------------------------------ */
+
+.card {
+  background-color: var(--bg-raised) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  color: var(--text) !important;
+}
+
+.card-body {
+  padding: 1.35rem 1.5rem;
+}
+
+.panel-title {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+
+/* Plugin controls next to a panel title: lifted so the pill lines up with
+   the title instead of hanging below its baseline. */
+.panel-actions {
+  margin-top: -0.6rem;
+}
+
+.modal-content {
+  background-color: var(--bg-raised) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  color: var(--text) !important;
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.modal-backdrop.show {
+  opacity: 0.7;
+}
+
+.modal-header, .modal-footer {
+  border-color: var(--border) !important;
+}
+
+/* ---- stats grid (kept from previous iteration) ----------------------------- */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.stat-icon {
+  font-size: 1.25rem;
+  color: var(--signal);
+  opacity: 0.85;
+}
+
+.stat-icon.text-danger {
+  color: var(--danger) !important;
+  opacity: 1;
+}
+
+.stat-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ---- tables ---------------------------------------------------------------- */
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--text);
+  --bs-table-border-color: var(--border);
+  --bs-table-hover-bg: var(--bg-raised-hover);
+  --bs-table-hover-color: var(--text);
+  margin-bottom: 0;
+}
+
+.table thead th {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.table th {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table td {
+  vertical-align: middle;
+}
+
+/* Same cell spacing for every table, compact or not. */
+.table > :not(caption) > * > * {
+  padding: 0.65rem 1rem;
+}
+
+/* Every table sits in a rounded frame, and the frame clips the header tint
+   to its corners. A table flush in a card uses the card's edge, inset like
+   the card body; a table inside a card body gets its own 1px frame (as the
+   tables on openirl.net). */
+.card > .table-responsive {
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+
+.card > .table-responsive .table > * > tr > :first-child {
+  padding-left: 1.5rem;
+}
+
+.card > .table-responsive .table > * > tr > :last-child {
+  padding-right: 1.5rem;
+}
+
+.card-body .table-responsive {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* The frame closes the table: no line under the last row, which would cross
+   the rounded corners. */
+.card .table > :last-child > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+/* Fixed column widths + tabular numerals stop the row from reflowing on
+   every polled update, when digit counts change (e.g. "3.15" -> "12.4"). */
+.stats-table {
+  table-layout: fixed;
+  /* Six numeric columns can't shrink readably on a phone — keep a legible
+     width and let the .table-responsive wrapper scroll horizontally instead
+     of squashing the mono figures together. */
+  min-width: 34rem;
+}
+
+.stats-table td,
+.stats-table th {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats-table td code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.stream-row {
+  cursor: pointer;
+}
+
+.stream-row .name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stream-row:hover .name {
+  color: var(--signal);
+}
+
+/* ---- secret fields (masked stream ids / URLs) ------------------------------ */
+
+.secret-field {
+  margin-bottom: 0.9rem;
+}
+
+.secret-field:last-child {
+  margin-bottom: 0;
+}
+
+.secret-field .secret-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.secret-field .secret-box {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--field-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.4rem 0.4rem 0.75rem;
+}
+
+.secret-field .secret-value {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0;
+  font-size: 0.83rem;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  color: var(--text);
+}
+
+.secret-field .secret-value.masked {
+  color: var(--text-muted);
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: 0.25rem 0.45rem;
+  border-radius: var(--radius-sm);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  background: var(--neutral-tint);
+}
+
+.icon-btn.text-success {
+  color: var(--signal) !important;
+}
+
+.icon-btn.text-danger:hover {
+  color: var(--danger) !important;
+  background: var(--danger-tint);
+}
+
+/* ---- player blocks (play + stats URL per key) ------------------------------- */
+
+.player-block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.75rem;
+  background: transparent;
+}
+
+.player-block:last-child {
+  margin-bottom: 0;
+}
+
+.player-block-title {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Add-player-key form: input grows beside the button on wider screens, and
+   stacks full-width on phones so the button never runs off the edge. */
+.add-player-form {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.add-player-form .form-control {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+  .add-player-form {
+    width: 100%;
+  }
+  .add-player-form .form-control,
+  .add-player-form .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---- forms (Bootstrap overrides) ------------------------------------------- */
+
+.form-control, .form-select {
+  background-color: var(--field-bg) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  font-size: 0.875rem;
+  border-radius: var(--radius-sm) !important;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--signal) !important;
+  box-shadow: 0 0 0 0.2rem var(--signal-tint) !important;
+}
+
+.form-control::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 0.7;
+}
+
+/* iOS Safari auto-zooms when focusing a field with font-size < 16px. On touch
+   devices, bump form controls (incl. the size="sm" variants) to 16px so tapping
+   an input no longer zooms the page. Desktop keeps the compact 14px sizing. */
+@media (pointer: coarse) {
+  .form-control,
+  .form-select,
+  .form-control-sm,
+  .form-select-sm {
+    font-size: 16px;
+  }
+}
+
+.form-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.form-text {
+  color: var(--text-muted) !important;
+  font-size: 0.75rem;
+}
+
+/* ---- buttons: pills as on openirl.net; one primary per view --------------- */
+
+.btn {
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 600;
+  border-radius: var(--radius-pill) !important;
+  border-width: 1px;
+  padding: 0.45rem 1.1rem;
+  transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s, color 0.3s, background-color 0.3s;
+}
+
+.btn-sm {
+  padding: 0.3rem 0.85rem;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  box-shadow: none !important;
+}
+
+.btn-primary {
+  background-color: var(--signal) !important;
+  border-color: var(--signal) !important;
+  color: var(--on-signal) !important;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.btn-outline-secondary {
+  border-color: var(--outline) !important;
+  color: var(--text) !important;
+  background: transparent !important;
+}
+
+.btn-outline-secondary:hover:not(:disabled) {
+  border-color: var(--outline-hover) !important;
+  background: var(--field-bg) !important;
+}
+
+.btn-danger {
+  background-color: var(--danger) !important;
+  border-color: var(--danger) !important;
+  color: var(--bg) !important;
+}
+
+.btn-outline-danger {
+  border-color: var(--danger) !important;
+  color: var(--danger) !important;
+  background: transparent !important;
+}
+
+.btn-outline-danger:hover:not(:disabled) {
+  background: var(--danger-tint) !important;
+  color: var(--danger) !important;
+}
+
+.btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+@media (prefers-color-scheme: light) {
+  .btn-close {
+    filter: none;
+  }
+}
+
+/* ---- alerts ----------------------------------------------------------------- */
+
+.alert {
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  font-size: 0.875rem;
+}
+
+.alert-danger {
+  background: var(--danger-tint) !important;
+  border-color: var(--danger) !important;
+  color: var(--text) !important;
+}
+
+.alert-info {
+  background: var(--field-bg) !important;
+  border-color: var(--border-hover) !important;
+  color: var(--text) !important;
+}
+
+.text-muted {
+  color: var(--text-muted) !important;
+}
+
+/* ---- loading bar / refresh timer -------------------------------------------- */
+
+.progress {
+  background-color: transparent !important;
+}
+
+.progress-bar {
+  background-color: var(--signal) !important;
+}
+
+.refresh-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-tint);
+}
+
+/* ---- badges ------------------------------------------------------------------ */
+
+/* Outlined pills: the word carries the state, the colour repeats it. */
+.badge {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hover);
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  padding: 0.3em 0.75em;
+}
+
+.badge.bg-success {
+  border-color: var(--signal);
+  color: var(--signal) !important;
+}
+
+.badge.bg-danger {
+  border-color: var(--danger);
+  color: var(--danger) !important;
+}
+
+.badge.bg-warning {
+  border-color: var(--warn);
+  color: var(--warn) !important;
+}
+
+/* ---- login -------------------------------------------------------------------- */
+
+.login-wrap {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--bg);
+}
+
+/* The dot grid of the openirl hero, fading out to the left. */
+.login-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--border) 1.5px, transparent 1.6px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(to left, #000, transparent 70%);
+  pointer-events: none;
+}
+
+.login-card {
+  position: relative;
+  width: min(24rem, 92vw);
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.login-brand .wordmark {
+  height: 34px;
+}
+
+/* ---- time-series charts (TimeSeriesChart) --------------------------------------- */
+
+.history-panel {
+  margin-bottom: 1rem;
+}
+
+.history-panel:last-child {
+  margin-bottom: 0;
+}
+
+.history-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+/* Plot grid: y labels | plot, with the x labels under the plot. The labels
+   are HTML, so they keep their size at any plot width and size their own
+   column: a long tick label widens the column instead of being clipped. */
+.history-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.5rem;
+  /* Half a label line of air: the top tick label is centred on the top gridline. */
+  margin-top: 0.6rem;
+}
+
+.history-yaxis,
+.history-xaxis {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Ticks are evenly spaced from 0 to the axis top: zero-height rows spread
+   over the plot height put each label's centre exactly on its gridline. */
+.history-yaxis {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 150px;
+  min-width: 3.75rem; /* same column in every panel, so the plots line up */
+}
+
+.history-yaxis span {
+  display: flex;
+  align-items: center;
+  height: 0;
+}
+
+.history-plot {
+  position: relative;
+  height: 150px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-radius: var(--radius-sm);
+}
+
+.history-plot:focus {
+  outline: none;
+}
+
+.history-plot:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 4px;
+}
+
+.history-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.history-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.history-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.history-crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--text-muted);
+  pointer-events: none;
+}
+
+.history-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-raised);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.history-xaxis {
+  grid-column: 2;
+  position: relative;
+  height: 1.35rem;
+}
+
+.history-xaxis span {
+  position: absolute;
+  top: 0.35rem;
+}
+
+.history-legend,
+.history-readout {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.history-readout {
+  min-height: 1.4rem;
+  margin-top: 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Line keys: the legend mirrors the mark. */
+.history-legend .swatch,
+.history-readout .swatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
+/* ---- app setup (Moblin / IRL Pro / OBS / NOALBS) ------------------------------ */
+
+.app-import {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--border);
+}
+
+.app-import-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: 0.25rem;
+}
+
+.proto-pills .nav-link {
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.85rem;
+}
+
+.proto-pills .nav-link:hover {
+  color: var(--text);
+}
+
+.proto-pills .nav-link.active {
+  background: var(--signal-tint);
+  color: var(--signal);
+}
+
+/* Black on white with a quiet zone, whatever the page theme — scanners need
+   the contrast. */
+.qr-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.25rem 0 1rem;
+}
+
+.qr-box {
+  background: #fff;
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  line-height: 0;
+}
+
+.qr-box svg {
+  display: block;
+  width: min(248px, 68vw);
+  height: auto;
+}
+
+.import-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.75rem;
+  font-size: 0.78rem;
+}
+
+.import-facts dt {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.import-facts dd {
+  margin: 0;
+}
+
+.kv-table {
+  width: 100%;
+  font-size: 0.83rem;
+}
+
+.kv-table th {
+  color: var(--text-muted);
+  font-weight: 500;
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.kv-table td {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0;
+  padding: 0.35rem 0;
+}
+
+.kv-table tr + tr {
+  border-top: 1px solid var(--border);
+}
+
+/* Multi-line secret (config snippet): the block scrolls, buttons stay at the
+   top-right. */
+.secret-field .secret-box.multiline {
+  align-items: flex-start;
+}
+
+.secret-field pre.secret-value {
+  margin: 0;
+  /* Wrap long values (stats URLs) so the whole snippet is readable without
+     scrolling; a wrapped JSON still copies as-is. */
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow: auto;
+  line-height: 1.45;
+  padding: 0.15rem 0;
+}

@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- First release of OpenIRL Console, the management UI of OpenIRL Relay. It
+  replaces the management UI of the earlier `srtla-receiver` stack.
+- Stream and player-key management through the relay's management API.
+- Connection URLs built from the URL templates the relay advertises, with keys
+  masked by default.
+- App setup for Moblin, IRL Pro, BELABOX, OBS and NOALBS.
+- Live statistics, with a per-link breakdown for bonded uplinks.
+- System & License page: relay version, edition, entitlements, plugins and
+  license state.
+- Console plugin API: plugins add pages, navigation entries, stream detail
+  sections and live-statistics actions, and show only while the relay reports
+  the matching plugin as loaded.
+- The openirl look: wordmark, signal-green accent, DM Sans and Space Grotesk,
+  and a light theme that follows the system setting next to the dark one.
+
+
+[Unreleased]: https://github.com/OpenIRL/openirl-console/commits/main

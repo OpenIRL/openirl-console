@@ -1,0 +1,11 @@
+# Keeps a self-built image to the public console: no linked plugins
+# (src/plugins/installed/), no local builds, dependencies or secrets.
+.git
+.env
+node_modules
+build
+.react-router
+src/plugins/installed
+test-results
+playwright-report
+e2e/.auth

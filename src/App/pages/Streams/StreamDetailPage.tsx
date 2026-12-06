@@ -1,0 +1,177 @@
+// Per-stream management subpage: live telemetry, publisher/player connection
+// URLs (masked by default — stream keys are credentials) and stream settings.
+// Bonded ingests (SRTLA) get a per-link breakdown. The splat
+// param carries the ingest key (keys may contain '/').
+import type {FC} from 'react';
+import {data, redirect, Link, useNavigation} from 'react-router';
+import {Alert} from 'react-bootstrap';
+
+import type {Route} from './+types/StreamDetailPage';
+import {RelayApiError} from '~/api/index.server';
+import {relayErrorMessage} from '~/api/relayErrors.server';
+import {getStats, type StatsResult} from '~/api/services/stats.server';
+import {deleteStream, getStream, updateStream} from '~/api/services/streams.server';
+import {streamUrls} from '~/api/services/streamUrls.server';
+import {getSystem} from '~/api/services/system.server';
+import StreamDetailHeader from '~/App/components/Streams/StreamDetailHeader';
+import StreamLiveStats from '~/App/components/Streams/StreamLiveStats';
+import StreamPlayers from '~/App/components/Streams/StreamPlayers';
+import StreamPluginSlot from '~/App/components/Streams/StreamPluginSlot';
+import StreamPublisher from '~/App/components/Streams/StreamPublisher';
+import StreamSettings from '~/App/components/Streams/StreamSettings';
+import {useRefreshCadence} from '~/hooks/useRefreshCadence';
+import {installedPlugins} from '~/plugins/installed';
+import {serverPlugins} from '~/plugins/installed.server';
+import {activePluginIds, findIntent, streamDetailData} from '~/plugins/registry';
+import {encodeKeyPath} from '~/utils/mask';
+import {pick} from '~/utils/pick';
+
+export async function loader({params}: Route.LoaderArgs) {
+    const ingestKey = params['*'];
+    if (!ingestKey) {
+        throw redirect('/streams');
+    }
+
+    let mapping;
+    try {
+        mapping = await getStream(ingestKey);
+    } catch (error) {
+        if (error instanceof RelayApiError && error.status === 404) {
+            throw new Response('stream not found', {status: 404});
+        }
+        throw error;
+    }
+
+    // Stats live on the public surface, keyed by the player (egress) key; any
+    // mapped key resolves to the same publisher — use the first.
+    const statsKey = mapping.egress_keys[0];
+    const [stats, system, urls] = await Promise.all([
+        statsKey
+            ? getStats(statsKey)
+            : Promise.resolve<StatsResult>({state: 'unknown', message: 'no player key'}),
+        getSystem().catch(() => null),
+        streamUrls(mapping)
+    ]);
+
+    // Installed console plugins the relay has loaded, and their loader data.
+    const active = activePluginIds(installedPlugins, system);
+    const pluginData = await streamDetailData(serverPlugins, active, ingestKey);
+
+    // The player keys reach the page inside the URLs only.
+    const shown = pick(mapping, ['ingest_key', 'name', 'players']);
+    return {mapping: shown, stats, urls, plugins: {active, data: pluginData}};
+}
+
+export async function action({request, params}: Route.ActionArgs) {
+    const ingestKey = params['*'];
+    if (!ingestKey) {
+        throw redirect('/streams');
+    }
+    const form = await request.formData();
+    const intent = form.get('intent');
+
+    try {
+        if (intent === 'delete') {
+            await deleteStream(ingestKey);
+            return redirect('/streams');
+        }
+        if (intent === 'rename') {
+            const name = String(form.get('name') ?? '').trim();
+            if (!name) {
+                return data({error: 'Name is required.'}, {status: 400});
+            }
+            await updateStream(ingestKey, {name});
+            return {ok: true};
+        }
+        if (intent === 'add-egress') {
+            const custom = String(form.get('egress_key') ?? '').trim();
+            const current = await getStream(ingestKey);
+            // "" in the replacement set makes the relay generate a fresh
+            // play_<hex32>; a custom key is passed through as-is.
+            await updateStream(ingestKey, {egress_keys: [...current.egress_keys, custom]});
+            return {ok: true};
+        }
+        if (intent === 'remove-egress') {
+            const doomed = String(form.get('egress_key'));
+            const current = await getStream(ingestKey);
+            await updateStream(ingestKey, {
+                egress_keys: current.egress_keys.filter((key) => key !== doomed)
+            });
+            return {ok: true};
+        }
+        const pluginIntent = typeof intent === 'string' ? findIntent(serverPlugins, intent) : null;
+        if (pluginIntent) {
+            await pluginIntent({ingestKey, form});
+            return {ok: true};
+        }
+    } catch (error) {
+        if (error instanceof RelayApiError) {
+            return data({error: relayErrorMessage(error)}, {status: error.status});
+        }
+        throw error;
+    }
+    return data({error: 'unknown intent'}, {status: 400});
+}
+
+const StreamDetailPage: FC<Route.ComponentProps> = ({loaderData, actionData}) => {
+    const {mapping, stats, urls, plugins} = loaderData;
+    const navigation = useNavigation();
+    const busy = navigation.state !== 'idle';
+    const {refreshSeconds, setRefreshSeconds, seconds} = useRefreshCadence();
+
+    const live = stats.state === 'live';
+    // Splat routes resolve a Form's default action to the path WITHOUT the
+    // splat remainder (/streams instead of /streams/<key>) — always target
+    // this stream's URL explicitly.
+    const selfAction = `/streams/${encodeKeyPath(mapping.ingest_key)}`;
+    const pluginContext = {ingestKey: mapping.ingest_key, live, busy, selfAction};
+
+    return (
+        <>
+            <span className="crumb">
+                <Link to="/streams">
+                    <i className="bi bi-chevron-left me-1"></i>Streams
+                </Link>
+            </span>
+
+            <StreamDetailHeader
+        name={mapping.name}
+        live={live}
+        players={mapping.players}
+        refreshSeconds={refreshSeconds}
+        setRefreshSeconds={setRefreshSeconds}
+        seconds={seconds}
+            />
+
+            {actionData && 'error' in actionData && actionData.error ? (
+                <Alert variant="danger">{actionData.error}</Alert>
+            ) : null}
+
+            <StreamLiveStats
+        stats={stats}
+        actions={
+            <StreamPluginSlot slot="liveStatsAction" active={plugins.active} data={plugins.data} context={pluginContext} />
+        }
+            />
+
+            <StreamPluginSlot slot="section" active={plugins.active} data={plugins.data} context={pluginContext} />
+
+            <StreamPublisher
+        publisherUrls={urls.publisher}
+        ingestKey={mapping.ingest_key}
+        streamName={mapping.name}
+            />
+
+            <StreamPlayers
+        players={urls.players}
+        busy={busy}
+        selfAction={selfAction}
+        streamName={mapping.name}
+            />
+
+            <StreamSettings name={mapping.name} busy={busy} selfAction={selfAction} />
+        </>
+    );
+};
+
+export default StreamDetailPage;

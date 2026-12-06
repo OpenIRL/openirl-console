@@ -1,0 +1,67 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report vulnerabilities privately, see SECURITY.md. Do not paste passwords, password hashes, session secrets, API keys or stream keys.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Console version
+      description: The image tag, or the commit.
+    validations:
+      required: true
+  - type: input
+    id: relay-version
+    attributes:
+      label: Relay version
+      description: Shown on the System & License page.
+    validations:
+      required: true
+  - type: textarea
+    id: plugins
+    attributes:
+      label: Loaded relay plugins
+      description: Shown on the System & License page.
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      options: [relay.sh install, Docker image, docker compose (development), npm run dev, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Pages involved
+      multiple: true
+      options: [Login, Stream list, Stream detail, App setup, Live statistics, System & License, Plugin page]
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: For example the browser and its version.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `./relay.sh logs ui` around the problem, or the browser console. Remove keys and hostnames.
+      render: text
