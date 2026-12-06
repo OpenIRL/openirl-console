@@ -158,8 +158,12 @@ quotes.
 - **Single password.** The console has one password. Its bcrypt hash is read
   from `UI_PASSWORD_HASH` and checked on the server.
 - **Session cookie.** After login the console sets a signed, `httpOnly`,
-  `SameSite=Lax` session cookie that expires after 12 hours. It is `Secure`
-  when `NODE_ENV=production`.
+  `SameSite=Lax` session cookie. It is `Secure` when `NODE_ENV=production`.
+- **Session end.** The server rejects a session older than 12 hours, whatever
+  the browser keeps. Logging out ends the session on the server, so a copy of
+  the cookie stops working too. Changing the password or `SESSION_SECRET` ends
+  every session. Logouts are kept in memory: after a restart, a copied cookie
+  of a session that was logged out works again until its 12 hours are over.
 - **Login rate limit.** After 5 failed attempts from one client address,
   further attempts are rejected for 15 minutes. After 100 failed attempts from
   all addresses together, every login is rejected for 15 minutes. The limits
