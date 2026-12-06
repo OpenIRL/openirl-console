@@ -77,11 +77,8 @@ the premium relay plugins (see [CI and releases](#ci-and-releases)).
    stats listeners:
 
    ```sh
-   docker run --rm -p 3000:3000 --env-file .env -e TRUST_PROXY_HOPS=0 ghcr.io/openirl/openirl-console:latest
+   docker run --rm -p 3000:3000 --env-file .env ghcr.io/openirl/openirl-console:latest
    ```
-
-   `TRUST_PROXY_HOPS=0` because no proxy runs in front of the console here.
-   See [Configuration](#configuration).
 
 4. Open `http://localhost:3000` and log in with the password.
 
@@ -120,7 +117,6 @@ template.
 | `RELAY_API_KEY` | yes | none | Bearer key for the relay's management API. Create one with `/api/v1/keys` or use the bootstrap key from the relay's first-start log. |
 | `RELAY_STATS_URL` | no | `http://relay:8080` | Base URL of the relay's public listener (`/stats/*`), as reachable from the console server. |
 | `RELAY_STATS_PUBLIC_URL` | no | empty | Base URL of the stats endpoint as reachable by viewers and tools. Used for the per-player stats links. Empty hides the links. |
-| `TRUST_PROXY_HOPS` | no | `1` | Number of reverse proxies in front of the console. Set `0` when browsers connect directly. The console reads the scheme and the client address from the `X-Forwarded-*` headers of that many proxies, and the login rate limit counts per client address. |
 | `NODE_ENV` | no | `production` in the Docker image | When `production`, the session cookie is marked `Secure` and is only sent over HTTPS. |
 
 Trailing slashes in the URL variables are removed. The defaults in
@@ -133,10 +129,33 @@ If it is not set, stream and key management still works, but no connection
 URLs are shown.
 
 The production server (`server.mjs`) listens on port 3000 unless
-`PORT` is set. It trusts the `X-Forwarded-*` headers of one proxy in front of
-it (`TRUST_PROXY_HOPS`, default 1), as in the Relay stack with Traefik. If the
-setting is higher than the number of proxies, a client can choose the address
-it is counted under for the login rate limit.
+`PORT` is set.
+
+### Reverse proxy
+
+The console needs no setting for a reverse proxy. It reads the scheme, host
+and client address from `X-Forwarded-*` headers only when the connection
+comes from a loopback, link-local or private address, which is where a proxy
+on the same host or Docker network connects from: Traefik in the Relay stack,
+Coolify (Traefik or Caddy), or your own nginx. A browser that reaches the
+console directly over the internet cannot choose its address or scheme with
+these headers. `e2e/proxy/run.sh` tests these setups.
+
+The proxy must pass the original `Host` (with the port, if it is not 443) and
+set `X-Forwarded-Proto` and `X-Forwarded-For`. For nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+A proxy that reaches the console from a public address, for example from
+another server over the internet, is not trusted: logins through it fail with
+400. Put the console and the proxy on a private network instead.
 
 ### The password hash in `.env`
 
@@ -167,9 +186,9 @@ quotes.
 - **Login rate limit.** After 5 failed attempts from one client address,
   further attempts are rejected for 15 minutes. After 100 failed attempts from
   all addresses together, every login is rejected for 15 minutes. The limits
-  are kept in memory and reset when the process restarts. The client address
-  is the one Express derives with `TRUST_PROXY_HOPS`, so set it to the number
-  of proxies in front of the console.
+  are kept in memory and reset when the process restarts. Behind a reverse
+  proxy, the client address is the one the proxy saw (see
+  [Reverse proxy](#reverse-proxy)).
 - **Server-to-server relay access.** All relay calls run in route loaders and
   actions, authenticated with `RELAY_API_KEY`. There is no CORS, no API key in
   the client bundle and no key storage in the browser.
@@ -208,6 +227,7 @@ Other scripts:
 | `npm run test:unit:watch` | The same in watch mode. |
 | `npm run test:e2e` | End-to-end tests with Playwright against a built console and a mock relay. Run `npx playwright install chromium` once. |
 | `npm run test:e2e:example` | The same suite with the example plugin linked in. |
+| `npm run test:proxy` | Builds the image and runs it directly and behind nginx, Traefik and Caddy in Docker, checking logins, sessions and the login rate limit. Needs Docker and `openssl`. |
 | `npm run check:plugin-free` | Fails if plugin-specific code is in `src/` or `e2e/` (see [Plugins](#plugins)). |
 | `npm run check:client-bundle` | After a build: fails if `build/client/` holds a value of the server configuration, a default relay URL, server module code or a source map. |
 | `npm run build` | Build the client and server bundles into `build/`. |

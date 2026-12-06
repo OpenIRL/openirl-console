@@ -57,6 +57,13 @@ jobs:
             test-results/
           retention-days: 7
 
+  proxy:
+    name: Behind reverse proxies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run test:proxy
+
   e2e-example-plugin:
     name: End-to-end tests with the example plugin
     runs-on: ubuntu-latest

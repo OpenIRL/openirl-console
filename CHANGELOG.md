@@ -7,6 +7,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- `TRUST_PROXY_HOPS`. The console now trusts `X-Forwarded-*` headers from
+  proxies on loopback, link-local and private addresses, with no setting. A
+  set value is ignored.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added

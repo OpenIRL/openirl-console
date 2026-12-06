@@ -15,15 +15,18 @@ const clientDir = path.resolve(path.dirname(buildPath), '..', 'client');
 
 const app = express();
 app.disable('x-powered-by');
-// One proxy hop (Traefik) in front of the console.
-app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
+// X-Forwarded-* count only when the connection comes from a loopback, link-local
+// or private address: a reverse proxy on the same host or network (Traefik,
+// nginx, Coolify). A browser that connects directly from the internet cannot
+// choose its address or scheme with these headers.
+app.set('trust proxy', 'loopback, linklocal, uniquelocal');
 app.use(compression());
 app.use('/assets', express.static(path.join(clientDir, 'assets'), {immutable: true, maxAge: '1y'}));
 app.use(express.static(clientDir));
 app.use(express.static('public', {maxAge: '1h'}));
 app.use(morgan('tiny'));
 // The login rate limit keys on this address. Always overwrite what the client
-// sent; req.ip honours TRUST_PROXY_HOPS and ignores forged X-Forwarded-For.
+// sent; req.ip skips only the trusted proxies above.
 app.use((req, _res, next) => {
     req.headers['x-openirl-client-address'] = req.ip ?? '';
     next();

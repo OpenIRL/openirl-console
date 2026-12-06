@@ -34,9 +34,10 @@ const WINDOW_MS = 15 * 60 * 1000;
 const GLOBAL = '\0global';
 
 /**
- * Set by server.mjs to the address Express derived with `trust proxy`
- * (TRUST_PROXY_HOPS). It replaces any value the client sent. Missing in the
- * dev server, where every client then shares one limit.
+ * Set by server.mjs to the address Express derived with `trust proxy`: the
+ * client a trusted reverse proxy saw, or the peer itself. It replaces any
+ * value the client sent. Missing in the dev server, where every client then
+ * shares one limit.
  */
 export const CLIENT_ADDRESS_HEADER = 'X-OpenIRL-Client-Address';
 
