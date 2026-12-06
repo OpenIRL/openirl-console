@@ -117,6 +117,7 @@ template.
 | `RELAY_API_KEY` | yes | none | Bearer key for the relay's management API. Create one with `/api/v1/keys` or use the bootstrap key from the relay's first-start log. |
 | `RELAY_STATS_URL` | no | `http://relay:8080` | Base URL of the relay's public listener (`/stats/*`), as reachable from the console server. |
 | `RELAY_STATS_PUBLIC_URL` | no | empty | Base URL of the stats endpoint as reachable by viewers and tools. Used for the per-player stats links. Empty hides the links. |
+| `TRUSTED_PROXIES` | no | empty | Comma-separated IP addresses or CIDR networks of reverse proxies that reach the console from a public or Tailscale address, for example `198.51.100.7, 100.64.0.0/10`. Proxies on loopback and private addresses are trusted without it. See [Reverse proxy](#reverse-proxy). |
 | `NODE_ENV` | no | `production` in the Docker image | When `production`, the session cookie is marked `Secure` and is only sent over HTTPS. |
 
 Trailing slashes in the URL variables are removed. The defaults in
@@ -129,8 +130,36 @@ If it is not set, stream and key management still works, but no connection
 URLs are shown.
 
 The production server (`server.mjs`) listens on port 3000 unless
-`PORT` is set. It trusts the `X-Forwarded-*` headers of one proxy in front of
-it (`TRUST_PROXY_HOPS`, default 1), as in the Relay stack with Traefik.
+`PORT` is set.
+
+### Reverse proxy
+
+A reverse proxy on the same host or network needs no setting. The console
+reads the scheme, host and client address from `X-Forwarded-*` headers only
+when the connection comes from a loopback, link-local or private address,
+which is where a proxy on the same host or Docker network connects from: Traefik in the Relay stack,
+Coolify (Traefik or Caddy), or your own nginx. A browser that reaches the
+console directly over the internet cannot choose its address or scheme with
+these headers. `e2e/proxy/run.sh` tests these setups.
+
+The proxy must pass the original `Host` (with the port, if it is not 443) and
+set `X-Forwarded-Proto` and `X-Forwarded-For`. For nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+A proxy that reaches the console from any other address, for example from
+another server over the internet or over Tailscale (`100.64.0.0/10`), is not
+trusted unless you list it in `TRUSTED_PROXIES`. Without that, logins through
+it fail with 400: the console sees `http` while the browser sends an `https`
+origin. List only addresses that belong to your proxies: a client connecting
+from a listed address can set the headers itself.
 
 ### The password hash in `.env`
 
@@ -152,13 +181,18 @@ quotes.
 - **Single password.** The console has one password. Its bcrypt hash is read
   from `UI_PASSWORD_HASH` and checked on the server.
 - **Session cookie.** After login the console sets a signed, `httpOnly`,
-  `SameSite=Lax` session cookie that expires after 12 hours. It is `Secure`
-  when `NODE_ENV=production`.
+  `SameSite=Lax` session cookie. It is `Secure` when `NODE_ENV=production`.
+- **Session end.** The server rejects a session older than 12 hours, whatever
+  the browser keeps. Logging out ends the session on the server, so a copy of
+  the cookie stops working too. Changing the password or `SESSION_SECRET` ends
+  every session. Logouts are kept in memory: after a restart, a copied cookie
+  of a session that was logged out works again until its 12 hours are over.
 - **Login rate limit.** After 5 failed attempts from one client address,
-  further attempts are rejected for 15 minutes. The limit is kept in memory
-  and resets when the process restarts. The client address is taken from
-  `X-Forwarded-For` or `X-Real-IP`, so run the console behind a reverse proxy
-  that sets these headers.
+  further attempts are rejected for 15 minutes. After 100 failed attempts from
+  all addresses together, every login is rejected for 15 minutes. The limits
+  are kept in memory and reset when the process restarts. Behind a reverse
+  proxy, the client address is the one the proxy saw (see
+  [Reverse proxy](#reverse-proxy)).
 - **Server-to-server relay access.** All relay calls run in route loaders and
   actions, authenticated with `RELAY_API_KEY`. There is no CORS, no API key in
   the client bundle and no key storage in the browser.
@@ -197,6 +231,7 @@ Other scripts:
 | `npm run test:unit:watch` | The same in watch mode. |
 | `npm run test:e2e` | End-to-end tests with Playwright against a built console and a mock relay. Run `npx playwright install chromium` once. |
 | `npm run test:e2e:example` | The same suite with the example plugin linked in. |
+| `npm run test:proxy` | Builds the image and runs it directly and behind nginx, Traefik and Caddy in Docker, checking logins, sessions and the login rate limit. Needs Docker and `openssl`. |
 | `npm run check:plugin-free` | Fails if plugin-specific code is in `src/` or `e2e/` (see [Plugins](#plugins)). |
 | `npm run check:client-bundle` | After a build: fails if `build/client/` holds a value of the server configuration, a default relay URL, server module code or a source map. |
 | `npm run build` | Build the client and server bundles into `build/`. |
