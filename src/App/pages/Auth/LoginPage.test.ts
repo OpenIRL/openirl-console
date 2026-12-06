@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 
+import {CLIENT_ADDRESS_HEADER} from '~/auth/session.server';
 import {bodyOf, statusOf} from '~/test/actionResult';
 import {routeArgs} from '~/test/routeArgs';
 
@@ -16,13 +17,13 @@ afterAll(() => vi.unstubAllEnvs());
 let addresses = 0;
 const client = () => `203.0.113.${++addresses}`;
 
-const login = (fields: Record<string, string>, address = client()) => {
+const login = (fields: Record<string, string>, address = client(), headers: Record<string, string> = {}) => {
     const body = new FormData();
     for (const [name, value] of Object.entries(fields)) {
         body.set(name, value);
     }
     return action(
-        routeArgs('/login', {}, {method: 'POST', body, headers: {'X-Forwarded-For': address}}) as never
+        routeArgs('/login', {}, {method: 'POST', body, headers: {...headers, [CLIENT_ADDRESS_HEADER]: address}}) as never
     );
 };
 
@@ -77,13 +78,15 @@ describe('LoginPage action', () => {
         expect(bodyOf(result)).toEqual({error: 'Too many attempts — try again in a few minutes.'});
     });
 
-    it('counts the address the proxy appended, not one the client sent', async () => {
+    it('counts the address the server saw, not the forwarding headers the client sent', async () => {
         const address = client();
-        await Promise.all(
-            Array.from({length: 5}, (_, i) => login({password: 'wrong'}, `198.51.100.${i}, ${address}`))
-        );
+        await Promise.all(Array.from({length: 5}, (_, i) => login(
+            {password: 'wrong'},
+            address,
+            {'X-Forwarded-For': `198.51.100.${i}`, 'X-Real-IP': `198.51.100.${i}`}
+        )));
 
-        const result = await login({password: PASSWORD}, `198.51.100.99, ${address}`);
+        const result = await login({password: PASSWORD}, address);
 
         expect(statusOf(result)).toBe(429);
     });

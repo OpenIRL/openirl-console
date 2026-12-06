@@ -18,40 +18,54 @@ const storage = createCookieSessionStorage({
     }
 });
 
-// --- tiny in-memory login rate limit (per client address) -------------------
+// --- in-memory login rate limit --------------------------------------------
+// Per client address, plus a global cap on failed attempts as a backstop: if
+// the proxy setting is wrong, the address may be one the client chose.
 const attempts = new Map<string, {count: number; resetAt: number}>();
 const MAX_ATTEMPTS = 5;
+const GLOBAL_MAX_FAILURES = 100;
 const WINDOW_MS = 15 * 60 * 1000;
+const GLOBAL = '\0global';
 
-// The proxy appends the peer it saw; earlier entries come from the client.
+/**
+ * Set by server.mjs to the address Express derived with `trust proxy`
+ * (TRUST_PROXY_HOPS). It replaces any value the client sent. Missing in the
+ * dev server, where every client then shares one limit.
+ */
+export const CLIENT_ADDRESS_HEADER = 'X-OpenIRL-Client-Address';
+
 export function clientAddress(request: Request): string {
-    return (
-        request.headers.get('X-Forwarded-For')?.split(',')
-            .at(-1)
-            ?.trim() ||
-        request.headers.get('X-Real-IP') ||
-        'unknown'
-    );
+    return request.headers.get(CLIENT_ADDRESS_HEADER) || 'unknown';
+}
+
+function failures(key: string, now: number): number {
+    const entry = attempts.get(key);
+    return entry && now <= entry.resetAt ? entry.count : 0;
 }
 
 export function loginRateLimited(request: Request): boolean {
-    const key = clientAddress(request);
     const now = Date.now();
-    const entry = attempts.get(key);
-    if (!entry || now > entry.resetAt) {
-        return false;
-    }
-    return entry.count >= MAX_ATTEMPTS;
+    return failures(clientAddress(request), now) >= MAX_ATTEMPTS ||
+        failures(GLOBAL, now) >= GLOBAL_MAX_FAILURES;
 }
 
-function recordLoginFailure(request: Request) {
-    const key = clientAddress(request);
-    const now = Date.now();
+function countFailure(key: string, now: number) {
     const entry = attempts.get(key);
     if (!entry || now > entry.resetAt) {
         attempts.set(key, {count: 1, resetAt: now + WINDOW_MS});
     } else {
         entry.count += 1;
+    }
+}
+
+function recordLoginFailure(request: Request) {
+    const now = Date.now();
+    countFailure(clientAddress(request), now);
+    countFailure(GLOBAL, now);
+    for (const [key, entry] of attempts) {
+        if (now > entry.resetAt) {
+            attempts.delete(key);
+        }
     }
 }
 

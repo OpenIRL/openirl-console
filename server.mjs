@@ -22,6 +22,12 @@ app.use('/assets', express.static(path.join(clientDir, 'assets'), {immutable: tr
 app.use(express.static(clientDir));
 app.use(express.static('public', {maxAge: '1h'}));
 app.use(morgan('tiny'));
+// The login rate limit keys on this address. Always overwrite what the client
+// sent; req.ip honours TRUST_PROXY_HOPS and ignores forged X-Forwarded-For.
+app.use((req, _res, next) => {
+    req.headers['x-openirl-client-address'] = req.ip ?? '';
+    next();
+});
 app.all('*splat', createRequestHandler({build, mode: process.env.NODE_ENV}));
 
 const port = Number(process.env.PORT ?? 3000);

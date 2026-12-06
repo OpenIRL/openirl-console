@@ -77,8 +77,11 @@ the premium relay plugins (see [CI and releases](#ci-and-releases)).
    stats listeners:
 
    ```sh
-   docker run --rm -p 3000:3000 --env-file .env ghcr.io/openirl/openirl-console:latest
+   docker run --rm -p 3000:3000 --env-file .env -e TRUST_PROXY_HOPS=0 ghcr.io/openirl/openirl-console:latest
    ```
+
+   `TRUST_PROXY_HOPS=0` because no proxy runs in front of the console here.
+   See [Configuration](#configuration).
 
 4. Open `http://localhost:3000` and log in with the password.
 
@@ -117,6 +120,7 @@ template.
 | `RELAY_API_KEY` | yes | none | Bearer key for the relay's management API. Create one with `/api/v1/keys` or use the bootstrap key from the relay's first-start log. |
 | `RELAY_STATS_URL` | no | `http://relay:8080` | Base URL of the relay's public listener (`/stats/*`), as reachable from the console server. |
 | `RELAY_STATS_PUBLIC_URL` | no | empty | Base URL of the stats endpoint as reachable by viewers and tools. Used for the per-player stats links. Empty hides the links. |
+| `TRUST_PROXY_HOPS` | no | `1` | Number of reverse proxies in front of the console. Set `0` when browsers connect directly. The console reads the scheme and the client address from the `X-Forwarded-*` headers of that many proxies, and the login rate limit counts per client address. |
 | `NODE_ENV` | no | `production` in the Docker image | When `production`, the session cookie is marked `Secure` and is only sent over HTTPS. |
 
 Trailing slashes in the URL variables are removed. The defaults in
@@ -130,7 +134,9 @@ URLs are shown.
 
 The production server (`server.mjs`) listens on port 3000 unless
 `PORT` is set. It trusts the `X-Forwarded-*` headers of one proxy in front of
-it (`TRUST_PROXY_HOPS`, default 1), as in the Relay stack with Traefik.
+it (`TRUST_PROXY_HOPS`, default 1), as in the Relay stack with Traefik. If the
+setting is higher than the number of proxies, a client can choose the address
+it is counted under for the login rate limit.
 
 ### The password hash in `.env`
 
@@ -155,10 +161,11 @@ quotes.
   `SameSite=Lax` session cookie that expires after 12 hours. It is `Secure`
   when `NODE_ENV=production`.
 - **Login rate limit.** After 5 failed attempts from one client address,
-  further attempts are rejected for 15 minutes. The limit is kept in memory
-  and resets when the process restarts. The client address is taken from
-  `X-Forwarded-For` or `X-Real-IP`, so run the console behind a reverse proxy
-  that sets these headers.
+  further attempts are rejected for 15 minutes. After 100 failed attempts from
+  all addresses together, every login is rejected for 15 minutes. The limits
+  are kept in memory and reset when the process restarts. The client address
+  is the one Express derives with `TRUST_PROXY_HOPS`, so set it to the number
+  of proxies in front of the console.
 - **Server-to-server relay access.** All relay calls run in route loaders and
   actions, authenticated with `RELAY_API_KEY`. There is no CORS, no API key in
   the client bundle and no key storage in the browser.
