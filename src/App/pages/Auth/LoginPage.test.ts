@@ -77,6 +77,17 @@ describe('LoginPage action', () => {
         expect(bodyOf(result)).toEqual({error: 'Too many attempts — try again in a few minutes.'});
     });
 
+    it('counts the address the proxy appended, not one the client sent', async () => {
+        const address = client();
+        await Promise.all(
+            Array.from({length: 5}, (_, i) => login({password: 'wrong'}, `198.51.100.${i}, ${address}`))
+        );
+
+        const result = await login({password: PASSWORD}, `198.51.100.99, ${address}`);
+
+        expect(statusOf(result)).toBe(429);
+    });
+
     it('keeps other addresses signing in', async () => {
         await failLogins(5, client());
 

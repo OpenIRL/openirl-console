@@ -23,11 +23,14 @@ const attempts = new Map<string, {count: number; resetAt: number}>();
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 
+// The proxy appends the peer it saw; earlier entries come from the client.
 export function clientAddress(request: Request): string {
     return (
-        request.headers.get('X-Forwarded-For')?.split(',')[0].trim() ||
-    request.headers.get('X-Real-IP') ||
-    'unknown'
+        request.headers.get('X-Forwarded-For')?.split(',')
+            .at(-1)
+            ?.trim() ||
+        request.headers.get('X-Real-IP') ||
+        'unknown'
     );
 }
 
