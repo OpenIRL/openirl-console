@@ -7,10 +7,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
 ### Added
 
-- First release of OpenIRL Console, the management UI of OpenIRL Relay. It
-  replaces the management UI of the earlier `srtla-receiver` stack.
+- First public release of OpenIRL Console, the management UI of OpenIRL
+  Relay. It replaces the management UI of the earlier `srtla-receiver` stack.
 - Stream and player-key management through the relay's management API.
 - Connection URLs built from the URL templates the relay advertises, with keys
   masked by default.
@@ -25,4 +27,5 @@ and the project uses [Semantic Versioning](https://semver.org/).
   and a light theme that follows the system setting next to the dark one.
 
 
-[Unreleased]: https://github.com/OpenIRL/openirl-console/commits/main
+[Unreleased]: https://github.com/OpenIRL/openirl-console/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/OpenIRL/openirl-console/releases/tag/1.0.0
