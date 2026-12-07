@@ -33,6 +33,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The stream list shows a stream's name, status and creation date: the
+  Viewers and Player keys columns are gone (both are on the stream's page),
+  and the status stays on one line.
 - The theme styles dropdown menus, success alerts and toasts for the dark
   and the light scheme; before, a hovered menu item and a success alert were
   white on white in the dark one.

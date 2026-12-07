@@ -29,8 +29,6 @@ export async function loader() {
             id: stream.id,
             name: stream.name,
             live: stream.live,
-            players: stream.players,
-            player_keys: stream.egress_keys.length,
             created_at: stream.created_at
         })),
         plugins: {active, data: pluginData}

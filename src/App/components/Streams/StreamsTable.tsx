@@ -8,13 +8,11 @@ import StatusPill from '~/App/components/Ui/StatusPill';
 import {useHydrated} from '~/hooks/useHydrated';
 import {formatUtcDate} from '~/utils/format';
 
-/** What the list shows of a stream: the number of player keys, not the keys. */
+/** What the list shows of a stream (never its keys). */
 export type StreamRow = {
     id: number;
     name: string;
     live: boolean;
-    players: number;
-    player_keys: number;
     created_at: string;
 };
 
@@ -59,8 +57,6 @@ const StreamsTable: FC<StreamsTableProps> = ({
                     <tr>
                         <th>Stream</th>
                         <th>Status</th>
-                        <th>Viewers</th>
-                        <th>Player keys</th>
                         <th>Created</th>
                         <th aria-label="Open"></th>
                     </tr>
@@ -75,14 +71,12 @@ const StreamsTable: FC<StreamsTableProps> = ({
                             <td>
                                 <span className="name">{stream.name ? stream.name : '(unnamed)'}</span>
                             </td>
-                            <td>
-                                <span className="d-inline-flex align-items-center flex-wrap gap-2">
+                            <td className="text-nowrap">
+                                <span className="stream-status d-inline-flex align-items-center flex-nowrap gap-2">
                                     <StatusPill live={stream.live} />
                                     {status?.(stream)}
                                 </span>
                             </td>
-                            <td>{stream.live ? stream.players : '—'}</td>
-                            <td>{stream.player_keys}</td>
                             <td className="text-muted">
                                 {hydrated
                                     ? new Date(stream.created_at).toLocaleDateString()

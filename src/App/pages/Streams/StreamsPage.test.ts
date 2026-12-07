@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe('StreamsPage loader', () => {
-    it('returns the shown fields of each stream, the number of player keys but no key', async () => {
+    it('returns only the shown fields of each stream, no key', async () => {
         vi.mocked(listStreams).mockResolvedValue([mapping('live_a', 4)]);
 
         expect(await loader()).toStrictEqual({
@@ -55,8 +55,6 @@ describe('StreamsPage loader', () => {
                     id: 4,
                     name: 'Main studio',
                     live: false,
-                    players: 0,
-                    player_keys: 2,
                     created_at: '2026-12-01T10:00:00Z'
                 }
             ],

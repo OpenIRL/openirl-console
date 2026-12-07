@@ -8,9 +8,7 @@ import StreamsTable, {type StreamRow} from './StreamsTable';
 const stream = (overrides: Partial<StreamRow>): StreamRow => ({
     id: 1,
     name: 'Main studio',
-    player_keys: 2,
     live: true,
-    players: 4,
     created_at: '2026-12-01T10:00:00Z',
     ...overrides
 });
@@ -26,18 +24,19 @@ describe('StreamsTable', () => {
         expect(onAdd).toHaveBeenCalledTimes(1);
     });
 
-    it('shows status, viewers and player keys per stream', () => {
+    it('shows name, status and creation per stream, no viewers or player keys', () => {
         render(
             <StreamsTable
-        streams={[stream({}), stream({id: 2, name: '', live: false, players: 0, player_keys: 1})]}
+        streams={[stream({}), stream({id: 2, name: '', live: false})]}
         onAdd={() => {}}
         onOpen={() => {}}
             />
         );
 
-        const [, live, idle] = screen.getAllByRole('row');
-        expect(live).toHaveTextContent(/Main studio.*Live.*4.*2/);
-        expect(idle).toHaveTextContent(/\(unnamed\).*Idle.*—.*1/);
+        const [head, live, idle] = screen.getAllByRole('row');
+        expect(head).toHaveTextContent(/^StreamStatusCreated$/);
+        expect(live).toHaveTextContent(/Main studio.*Live/);
+        expect(idle).toHaveTextContent(/\(unnamed\).*Idle/);
     });
 
     it('opens a stream by its id', async () => {
@@ -73,6 +72,7 @@ describe('StreamsTable', () => {
 
         const rows = screen.getAllByRole('row').slice(1);
         expect(rows[0]).toHaveTextContent('Frozen picture');
+        expect(rows[0].querySelector('.stream-status')).toHaveClass('flex-nowrap');
         expect(rows[1]).not.toHaveTextContent('Frozen picture');
     });
 });
