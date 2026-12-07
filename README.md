@@ -41,10 +41,9 @@ environment. Create additional keys against the relay directly if needed.
 
 ## Requirements
 
-- OpenIRL Relay with stream ids (`/api/v1/streams/<id>`; the first Relay
-  release after 2.0.1). The console uses the relay's `/api/v1` management API
-  and its public `/stats/*` endpoints. The old SRT-Live-Server API is not
-  supported.
+- OpenIRL Relay 2.1.0 or later (stream ids, `/api/v1/streams/<id>`). The
+  console uses the relay's `/api/v1` management API and its public `/stats/*`
+  endpoints. The old SRT-Live-Server API is not supported.
 - A relay that reports `url_template` for its advertised protocols. Against
   an older relay, no connection URLs are shown.
 - Docker, or Node.js 22.22 or later (`engines` in `package.json`).
