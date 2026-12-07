@@ -35,6 +35,28 @@ describe('StatsGrid', () => {
         expect(screen.getByText('98.3%')).toBeInTheDocument();
     });
 
+    it('shows what reached the player, with the link quality beneath it', () => {
+        render(<StatsGrid publisher={{...publisher, quality: 92.54, delivered: 100}} />);
+
+        expect(labels()).toContain('Delivered');
+        expect(labels()).not.toContain('Quality');
+        expect(screen.getByText('100.0%')).not.toHaveClass('text-danger');
+        expect(screen.getByText('Link 92.5%')).toBeInTheDocument();
+    });
+
+    it('marks a second in which packets reached the player too late', () => {
+        render(<StatsGrid publisher={{...publisher, quality: 80, delivered: 98.7}} />);
+
+        expect(screen.getByText('98.7%')).toHaveClass('text-danger');
+    });
+
+    it('shows the link quality alone from a relay that does not report delivery', () => {
+        render(<StatsGrid publisher={{...publisher, quality: 92.5}} />);
+
+        expect(labels()).toContain('Quality');
+        expect(labels()).not.toContain('Delivered');
+    });
+
     it('marks dropped packets', () => {
         render(<StatsGrid publisher={{...publisher, dropped_pkts: 3}} />);
 

@@ -17,6 +17,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY --from=build /app/package.json ./package.json
 COPY server.mjs ./server.mjs
+COPY server/requestLog.mjs ./server/requestLog.mjs
 COPY server/trustedProxies.mjs ./server/trustedProxies.mjs
 COPY LICENSE.md LICENSING.md /usr/share/licenses/openirl-console/
 EXPOSE 3000

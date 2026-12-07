@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {RelayApiError} from '~/api/index.server';
 import {getStats} from '~/api/services/stats.server';
-import {deleteStream, getStream, type StreamMapping, updateStream} from '~/api/services/streams.server';
+import {deleteStream, getStream, listStreams, type StreamMapping, updateStream} from '~/api/services/streams.server';
 import {streamUrls} from '~/api/services/streamUrls.server';
 import {getSystem, type SystemInfo} from '~/api/services/system.server';
 import {bodyOf, statusOf, thrownResponse} from '~/test/actionResult';
@@ -14,6 +14,7 @@ const plugin = vi.hoisted(() => ({loader: vi.fn(), ping: vi.fn()}));
 
 vi.mock('~/api/services/streams.server', () => ({
     getStream: vi.fn(),
+    listStreams: vi.fn(),
     updateStream: vi.fn(),
     deleteStream: vi.fn()
 }));
@@ -29,11 +30,14 @@ vi.mock('~/plugins/installed.server', () => ({
 }));
 
 const KEY = 'live/main 1';
+const ID = 7;
 
 const mapping = (egressKeys: string[] = ['play_a', 'play_b']): StreamMapping => ({
+    id: ID,
     ingest_key: KEY,
     name: 'Main studio',
     egress_keys: egressKeys,
+    player_keys: egressKeys.map((key, index) => ({id: 20 + index, key})),
     live: true,
     players: 1,
     created_at: '2026-12-01T10:00:00Z'
@@ -49,16 +53,16 @@ const system = (pluginIds: string[]): SystemInfo => ({
     plugins: pluginIds.map((id) => ({id, name: id, version: '1.0.0'}))
 });
 
-// null: the URL carries no key.
-const load = (key: string | null = KEY) => loader(routeArgs(`/streams/${key ?? ''}`, key === null ? {} : {'*': key}) as never);
+// The splat after /streams/; null: the URL carries none.
+const load = (param: string | null = String(ID)) => loader(routeArgs(`/streams/${param ?? ''}`, param === null ? {} : {'*': param}) as never);
 
-const post = (fields: Record<string, string>, key: string | null = KEY) => {
+const post = (fields: Record<string, string>, param: string | null = String(ID)) => {
     const body = new FormData();
     for (const [name, value] of Object.entries(fields)) {
         body.set(name, value);
     }
     return action(
-        routeArgs(`/streams/${key ?? ''}`, key === null ? {} : {'*': key}, {method: 'POST', body}) as never
+        routeArgs(`/streams/${param ?? ''}`, param === null ? {} : {'*': param}, {method: 'POST', body}) as never
     );
 };
 
@@ -71,11 +75,39 @@ beforeEach(() => {
 });
 
 describe('StreamDetailPage loader', () => {
-    it('redirects to the list without a key', async () => {
+    it('redirects to the list without a stream id', async () => {
         const response = await thrownResponse(() => load(null));
 
         expect(response.status).toBe(302);
         expect(response.headers.get('Location')).toBe('/streams');
+    });
+
+    it('redirects an old link that carries the ingest key to the stream id', async () => {
+        vi.mocked(listStreams).mockResolvedValue([{...mapping(), id: 3, ingest_key: 'live_other'}, mapping()]);
+
+        const response = await thrownResponse(() => load(KEY));
+
+        expect(response.status).toBe(301);
+        expect(response.headers.get('Location')).toBe(`/streams/${ID}`);
+        expect(getStream).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for an old link whose key no stream has', async () => {
+        vi.mocked(listStreams).mockResolvedValue([mapping()]);
+
+        const response = await thrownResponse(() => load('live_unknown'));
+
+        expect(response.status).toBe(404);
+        expect(getStream).not.toHaveBeenCalled();
+    });
+
+    it.each(['0', '07', '-1', '1.5', '1e3', '9007199254740993'])('treats %s as a key, not an id', async (param) => {
+        vi.mocked(listStreams).mockResolvedValue([mapping()]);
+
+        const response = await thrownResponse(() => load(param));
+
+        expect(response.status).toBe(404);
+        expect(getStream).not.toHaveBeenCalled();
     });
 
     it('answers 404 for a stream the relay does not know', async () => {
@@ -97,7 +129,7 @@ describe('StreamDetailPage loader', () => {
 
         const result = await load();
 
-        expect(getStream).toHaveBeenCalledWith(KEY);
+        expect(getStream).toHaveBeenCalledWith(ID);
         expect(getStats).toHaveBeenCalledWith('play_a');
         expect(result).toMatchObject({stats: {state: 'offline'}, urls: {publisher: [], players: []}});
     });
@@ -105,8 +137,17 @@ describe('StreamDetailPage loader', () => {
     it('returns only the stream fields the page shows, no player keys', async () => {
         const result = await load();
 
-        expect(result.mapping).toStrictEqual({ingest_key: KEY, name: 'Main studio', players: 1});
-        expect(Object.keys(result).sort()).toEqual(['mapping', 'plugins', 'stats', 'urls']);
+        expect(result.mapping).toStrictEqual({id: ID, ingest_key: KEY, name: 'Main studio', players: 1});
+        expect(Object.keys(result).sort()).toEqual(['mapping', 'playerKeyIds', 'plugins', 'stats', 'urls']);
+    });
+
+    it('gives each shown player its key id, by key, without the key', async () => {
+        const player = (egressKey: string) => ({egressKey, urls: [], statsUrl: null});
+        vi.mocked(streamUrls).mockResolvedValue({publisher: [], players: [player('play_b'), player('play_x')]});
+
+        const result = await load();
+
+        expect(result.playerKeyIds).toEqual([21, null]);
     });
 
     it('reports unknown stats without a player key', async () => {
@@ -133,23 +174,31 @@ describe('StreamDetailPage loader', () => {
 
         const result = await load();
 
-        expect(plugin.loader).toHaveBeenCalledWith({ingestKey: KEY});
+        expect(plugin.loader).toHaveBeenCalledWith({streamId: ID, ingestKey: KEY});
         expect(result.plugins).toEqual({active: ['test.plugin'], data: {'test.plugin': {greeting: 'hi'}}});
     });
 });
 
 describe('StreamDetailPage action', () => {
-    it('redirects to the list without a key', async () => {
+    it('redirects to the list without a stream id', async () => {
         const response = await thrownResponse(() => post({intent: 'rename', name: 'x'}, null));
 
         expect(response.headers.get('Location')).toBe('/streams');
         expect(updateStream).not.toHaveBeenCalled();
     });
 
+    it('answers 404 for a form posted to a key instead of an id', async () => {
+        const result = await post({intent: 'delete'}, KEY);
+
+        expect(statusOf(result)).toBe(404);
+        expect(deleteStream).not.toHaveBeenCalled();
+        expect(listStreams).not.toHaveBeenCalled();
+    });
+
     it('deletes the stream and returns to the list', async () => {
         const result = (await post({intent: 'delete'})) as Response;
 
-        expect(deleteStream).toHaveBeenCalledWith(KEY);
+        expect(deleteStream).toHaveBeenCalledWith(ID);
         expect(result.status).toBe(302);
         expect(result.headers.get('Location')).toBe('/streams');
     });
@@ -157,7 +206,7 @@ describe('StreamDetailPage action', () => {
     it('renames the stream with a trimmed name', async () => {
         const result = await post({intent: 'rename', name: '  Backup feed  '});
 
-        expect(updateStream).toHaveBeenCalledWith(KEY, {name: 'Backup feed'});
+        expect(updateStream).toHaveBeenCalledWith(ID, {name: 'Backup feed'});
         expect(result).toEqual({ok: true});
     });
 
@@ -172,29 +221,60 @@ describe('StreamDetailPage action', () => {
     it('adds a player key the relay generates when none is given', async () => {
         await post({intent: 'add-egress', egress_key: ' '});
 
-        expect(updateStream).toHaveBeenCalledWith(KEY, {egress_keys: ['play_a', 'play_b', '']});
+        expect(updateStream).toHaveBeenCalledWith(ID, {egress_keys: ['play_a', 'play_b', '']});
     });
 
     it('adds a custom player key, trimmed', async () => {
         await post({intent: 'add-egress', egress_key: ' play_custom '});
 
-        expect(updateStream).toHaveBeenCalledWith(KEY, {egress_keys: ['play_a', 'play_b', 'play_custom']});
+        expect(updateStream).toHaveBeenCalledWith(ID, {egress_keys: ['play_a', 'play_b', 'play_custom']});
     });
 
     it('removes exactly the given player key', async () => {
         await post({intent: 'remove-egress', egress_key: 'play_a'});
 
-        expect(updateStream).toHaveBeenCalledWith(KEY, {egress_keys: ['play_b']});
+        expect(updateStream).toHaveBeenCalledWith(ID, {egress_keys: ['play_b']});
     });
 
     it('hands a plugin intent to the plugin with the key and the form', async () => {
         const result = await post({intent: 'test-ping', extra: '1'});
 
+        expect(getStream).toHaveBeenCalledWith(ID);
         expect(plugin.ping).toHaveBeenCalledTimes(1);
-        const [{ingestKey, form}] = plugin.ping.mock.calls[0];
+        const [{streamId, ingestKey, form}] = plugin.ping.mock.calls[0];
+        expect(streamId).toBe(ID);
         expect(ingestKey).toBe(KEY);
         expect(form.get('extra')).toBe('1');
-        expect(result).toEqual({ok: true});
+        expect(result).toEqual({ok: true, plugin: {id: 'test.plugin', data: null}});
+    });
+
+    it("hands what a plugin intent returns back to the plugin's components", async () => {
+        plugin.ping.mockResolvedValue({data: {saved: 'window'}});
+
+        const result = await post({intent: 'test-ping'});
+
+        expect(result).toEqual({ok: true, plugin: {id: 'test.plugin', data: {saved: 'window'}}});
+    });
+
+    it('answers an error a plugin intent reports with its status, text and data', async () => {
+        plugin.ping.mockResolvedValue({error: 'The window ends before it starts.', status: 422, data: {row: 1}});
+
+        const result = await post({intent: 'test-ping'});
+
+        expect(statusOf(result)).toBe(422);
+        expect(bodyOf(result)).toEqual({
+            error: 'The window ends before it starts.',
+            plugin: {id: 'test.plugin', data: {row: 1}}
+        });
+    });
+
+    it('answers a plugin error without status as 400', async () => {
+        plugin.ping.mockResolvedValue({error: 'No stream given.'});
+
+        const result = await post({intent: 'test-ping'});
+
+        expect(statusOf(result)).toBe(400);
+        expect(bodyOf(result)).toEqual({error: 'No stream given.', plugin: {id: 'test.plugin', data: null}});
     });
 
     it("answers a relay error with its status and an own text, the relay's only in the log", async () => {

@@ -8,6 +8,7 @@ import {
     findIntent,
     pluginNav,
     streamDetailData,
+    streamListData,
     validatePlugins
 } from '~/plugins/registry';
 
@@ -99,7 +100,10 @@ describe('streamDetailData', () => {
             'openirl.d': {streamDetail: {intents: {}}}
         };
 
-        const data = await streamDetailData(serverPlugins, ['openirl.a', 'openirl.b', 'openirl.d'], 'live/main');
+        const data = await streamDetailData(serverPlugins, ['openirl.a', 'openirl.b', 'openirl.d'], {
+            streamId: 3,
+            ingestKey: 'live/main'
+        });
 
         expect(data).toEqual({'openirl.a': {key: 'live/main'}, 'openirl.b': null});
         expect(serverPlugins['openirl.c'].streamDetail?.loader).not.toHaveBeenCalled();
@@ -113,7 +117,23 @@ describe('findIntent', () => {
             'openirl.a': {streamDetail: {intents: {ping}}}
         };
 
-        expect(findIntent(serverPlugins, 'ping')).toBe(ping);
+        expect(findIntent(serverPlugins, 'ping')).toEqual({pluginId: 'openirl.a', handler: ping});
         expect(findIntent(serverPlugins, 'rename')).toBeNull();
+    });
+});
+
+describe('streamListData', () => {
+    it('collects the stream list data of active plugins and turns failures into null', async () => {
+        const serverPlugins: Record<string, ServerPlugin> = {
+            'openirl.a': {streamList: {loader: () => Promise.resolve({streams: [1, 2]})}},
+            'openirl.b': {streamList: {loader: () => Promise.reject(new Error('relay down'))}},
+            'openirl.c': {streamList: {loader: vi.fn()}},
+            'openirl.d': {streamDetail: {}}
+        };
+
+        const data = await streamListData(serverPlugins, ['openirl.a', 'openirl.b', 'openirl.d']);
+
+        expect(data).toEqual({'openirl.a': {streams: [1, 2]}, 'openirl.b': null});
+        expect(serverPlugins['openirl.c'].streamList?.loader).not.toHaveBeenCalled();
     });
 });

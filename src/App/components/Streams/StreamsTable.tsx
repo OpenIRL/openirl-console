@@ -1,33 +1,34 @@
 // Stream overview list: one row per stream with the console's LED status
 // language. Stream keys never appear here — management (and reveal-on-demand)
 // lives on the per-stream subpage. Renders an empty state when there are none.
-import type {FC} from 'react';
+import type {FC, ReactNode} from 'react';
 import {Button, Card, Table} from 'react-bootstrap';
 
 import StatusPill from '~/App/components/Ui/StatusPill';
 import {useHydrated} from '~/hooks/useHydrated';
 import {formatUtcDate} from '~/utils/format';
 
-/** What the list shows of a stream: the number of player keys, not the keys. */
+/** What the list shows of a stream (never its keys). */
 export type StreamRow = {
-    ingest_key: string;
+    id: number;
     name: string;
     live: boolean;
-    players: number;
-    player_keys: number;
     created_at: string;
 };
 
 type StreamsTableProps = {
     streams: StreamRow[];
     onAdd: () => void;
-    onOpen: (ingestKey: string) => void;
+    onOpen: (id: number) => void;
+    /** The plugins' status of a stream, shown after its live status. */
+    status?: (stream: StreamRow) => ReactNode;
 };
 
 const StreamsTable: FC<StreamsTableProps> = ({
     streams,
     onAdd,
-    onOpen
+    onOpen,
+    status
 }) => {
     const hydrated = useHydrated();
 
@@ -56,8 +57,6 @@ const StreamsTable: FC<StreamsTableProps> = ({
                     <tr>
                         <th>Stream</th>
                         <th>Status</th>
-                        <th>Viewers</th>
-                        <th>Player keys</th>
                         <th>Created</th>
                         <th aria-label="Open"></th>
                     </tr>
@@ -65,18 +64,19 @@ const StreamsTable: FC<StreamsTableProps> = ({
                 <tbody>
                     {streams.map((stream) => (
                         <tr
-              key={stream.ingest_key}
+              key={stream.id}
               className="stream-row"
-              onClick={() => onOpen(stream.ingest_key)}
+              onClick={() => onOpen(stream.id)}
                         >
                             <td>
                                 <span className="name">{stream.name ? stream.name : '(unnamed)'}</span>
                             </td>
-                            <td>
-                                <StatusPill live={stream.live} />
+                            <td className="text-nowrap">
+                                <span className="stream-status d-inline-flex align-items-center flex-nowrap gap-2">
+                                    <StatusPill live={stream.live} />
+                                    {status?.(stream)}
+                                </span>
                             </td>
-                            <td>{stream.live ? stream.players : '—'}</td>
-                            <td>{stream.player_keys}</td>
                             <td className="text-muted">
                                 {hydrated
                                     ? new Date(stream.created_at).toLocaleDateString()

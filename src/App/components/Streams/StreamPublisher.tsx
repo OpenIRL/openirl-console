@@ -2,7 +2,7 @@
 // bonding sender, plus one-tap setup for the phone apps (QR deep links) and
 // the field hand-over for BELABOX. Keys are credentials — masked until
 // revealed.
-import {type FC, useState} from 'react';
+import {type FC, type ReactNode, useState} from 'react';
 import {Button, Card} from 'react-bootstrap';
 
 import type {UrlInfo} from '~/api/services/streamUrls.server';
@@ -16,12 +16,18 @@ type StreamPublisherProps = {
     publisherUrls: UrlInfo[];
     ingestKey: string;
     streamName: string;
+    /** The plugins' controls, next to the title. */
+    action?: ReactNode;
+    /** The plugins' content, under the title. */
+    panel?: ReactNode;
 };
 
 const StreamPublisher: FC<StreamPublisherProps> = ({
     publisherUrls,
     ingestKey,
-    streamName
+    streamName,
+    action,
+    panel
 }) => {
     const [app, setApp] = useState<EncoderApp>('moblin');
     const [open, setOpen] = useState(false);
@@ -35,7 +41,11 @@ const StreamPublisher: FC<StreamPublisherProps> = ({
     return (
         <Card className="mb-3">
             <Card.Body>
-                <div className="panel-title">Publisher</div>
+                <div className="d-flex justify-content-between align-items-baseline gap-2 flex-wrap mb-3">
+                    <div className="panel-title mb-0">Publisher</div>
+                    {action}
+                </div>
+                {panel}
                 {publisherUrls.length === 0 ? (
                     <p className="text-muted small mb-0">
                         The relay doesn&apos;t advertise a public endpoint — set{' '}

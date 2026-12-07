@@ -54,4 +54,10 @@ describe('StreamDetailHeader', () => {
 
         expect(setRefreshSeconds).toHaveBeenCalledWith(1);
     });
+
+    it("shows the plugins' status next to the live status", () => {
+        render(header({status: <span>Disabled until 18:00</span>}));
+
+        expect(screen.getByRole('heading')).toHaveTextContent('Disabled until 18:00');
+    });
 });

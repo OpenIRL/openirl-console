@@ -18,12 +18,14 @@ export const DEFAULT_PLUGINS: string[] = [];
 export const EXAMPLE_GREETING = 'Hello from the example plugin';
 
 export const LIVE_STREAM = {
+    id: 1,
     name: 'Main studio',
     ingestKey: 'live_main0001',
     egressKey: 'play_main0001'
 };
 
 export const OFFLINE_STREAM = {
+    id: 2,
     name: 'Backup feed',
     ingestKey: 'live_backup001',
     egressKeys: ['play_backup001', 'play_backup002']
@@ -31,6 +33,7 @@ export const OFFLINE_STREAM = {
 
 export const seedStreams = (): StreamMapping[] => [
     {
+        id: LIVE_STREAM.id,
         ingest_key: LIVE_STREAM.ingestKey,
         name: LIVE_STREAM.name,
         egress_keys: [LIVE_STREAM.egressKey],
@@ -39,6 +42,7 @@ export const seedStreams = (): StreamMapping[] => [
         created_at: '2026-11-01T10:00:00Z'
     },
     {
+        id: OFFLINE_STREAM.id,
         ingest_key: OFFLINE_STREAM.ingestKey,
         name: OFFLINE_STREAM.name,
         egress_keys: [...OFFLINE_STREAM.egressKeys],

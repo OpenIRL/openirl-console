@@ -2,7 +2,7 @@
 // revoked individually. Add and remove player keys here; each key also offers
 // receiver setup (OBS Media Source fields, NOALBS config entry).
 import {Form as RemixForm} from 'react-router';
-import {type FC, useState} from 'react';
+import {type FC, type ReactNode, useState} from 'react';
 import {Button, Card} from 'react-bootstrap';
 
 import type {UrlInfo} from '~/api/services/streamUrls.server';
@@ -23,13 +23,22 @@ type StreamPlayersProps = {
     busy: boolean;
     selfAction: string;
     streamName: string;
+    /** The plugins' status of the player at this place (0-based), shown after its title. */
+    playerStatus?: (index: number) => ReactNode;
+    /** The plugins' controls for the player at this place, next to its remove button. */
+    playerAction?: (index: number) => ReactNode;
+    /** The plugins' content for the player at this place, under its title. */
+    playerPanel?: (index: number) => ReactNode;
 };
 
 const StreamPlayers: FC<StreamPlayersProps> = ({
     players,
     busy,
     selfAction,
-    streamName
+    streamName,
+    playerStatus,
+    playerAction,
+    playerPanel
 }) => {
     // One dialog for the whole card; it remembers which player/app opened it so
     // the fade-out still shows the right content.
@@ -52,8 +61,13 @@ const StreamPlayers: FC<StreamPlayersProps> = ({
                 {players.map(({egressKey, urls: playUrls, statsUrl}, index) => (
                     <div className="player-block" key={egressKey}>
                         <div className="d-flex justify-content-between align-items-center mb-2">
-                            <span className="player-block-title">Player {index + 1}</span>
-                            <RemixForm
+                            <span className="d-flex align-items-center flex-wrap gap-2">
+                                <span className="player-block-title">Player {index + 1}</span>
+                                {playerStatus?.(index)}
+                            </span>
+                            <span className="player-actions d-flex align-items-center gap-2">
+                                {playerAction?.(index)}
+                                <RemixForm
                 method="post"
                 action={selfAction}
                 onSubmit={(event) => {
@@ -66,20 +80,22 @@ const StreamPlayers: FC<StreamPlayersProps> = ({
                         event.preventDefault();
                     }
                 }}
-                            >
-                                <input type="hidden" name="intent" value="remove-egress" />
-                                <input type="hidden" name="egress_key" value={egressKey} />
-                                <button
+                                >
+                                    <input type="hidden" name="intent" value="remove-egress" />
+                                    <input type="hidden" name="egress_key" value={egressKey} />
+                                    <button
                   type="submit"
                   className="icon-btn text-danger"
                   disabled={busy}
                   title="Remove player key"
                   aria-label="Remove player key"
-                                >
-                                    <i className="bi bi-trash"></i>
-                                </button>
-                            </RemixForm>
+                                    >
+                                        <i className="bi bi-trash"></i>
+                                    </button>
+                                </RemixForm>
+                            </span>
                         </div>
+                        {playerPanel?.(index)}
                         {playUrls.map((info) => (
                             <SecretField
                 key={info.label}

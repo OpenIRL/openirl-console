@@ -7,6 +7,48 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- Stream pages are addressed by the stream id (`/streams/<id>`) instead of
+  the ingest key, so the key no longer ends up in browser history, bookmarks,
+  screen shares or access logs. Old links with the key redirect to the id. The
+  access log leaves out query strings and redacts old key-style stream paths.
+
+### Added
+
+- Plugin API: plugins can show their status where it belongs — in the
+  stream list's Status column, next to a stream's name and live status, and
+  next to each player (by the player key's id, never the key) — and a stream
+  list loader reads their data once per list. The publisher card and every
+  player also take a plugin button and, under their title, a panel for what
+  it opens. A plugin intent can return data
+  to its own components (the field in error, what was entered), an error
+  with its status, and a `notice` the page shows as a toast that goes away on
+  its own. The live statistics card takes a plugin panel under its tiles
+  (`liveStatsPanel`), for what a plugin measures in the live stream.
+  `~/plugins/ui` adds `Toast`, `StatusNote` (a short status as coloured text
+  with an icon, so the live status stays the one pill) and `LocalTime` (an instant in the
+  reader's time zone, "today 17:06 (in 25 min)"). All optional; existing
+  plugins are unchanged.
+
+### Changed
+
+- The stream list shows a stream's name, status and creation date: the
+  Viewers and Player keys columns are gone (both are on the stream's page),
+  and the status stays on one line.
+- The theme styles dropdown menus, success alerts and toasts for the dark
+  and the light scheme; before, a hovered menu item and a success alert were
+  white on white in the dark one.
+- The live statistics show **Delivered** — the share of the last second's
+  packets that reached the player in time — with the link quality beneath it
+  ("Link 92.5%"). A weak link in a bond lowers the link quality while viewers
+  get everything; Delivered turns red only when packets were lost to the
+  player. Relays that do not report it show the link quality as before.
+- **Breaking:** requires a Relay with stream ids (`/api/v1/streams/<id>`).
+- Console plugins get the stream id (`streamId`) on the stream detail page,
+  in its server `loader` and `intents` as well, and call their relay routes by
+  id. They link to a stream with `streamPagePath(id)` from `~/plugins/api`.
+
 ### Added
 
 - `TRUSTED_PROXIES`: IP addresses or CIDR networks of reverse proxies that

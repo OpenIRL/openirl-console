@@ -410,7 +410,8 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* auto-fill: every grid in a card keeps the same columns, however few its tiles */
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 1rem;
 }
 
@@ -682,6 +683,74 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
   opacity: 0.7;
 }
 
+/* Checkboxes, radios and switches. Bootstrap draws an unchecked switch's knob
+   in translucent black and a checked one on its own blue: on the dark scheme
+   the knob vanished. Here the box shows its outline, the knob is muted while
+   off and the checked state takes the signal colour. The knob and tick are SVG
+   images, which cannot read CSS variables, so their colours are spelled out
+   per scheme (the light scheme's are in its media query below). The selectors
+   repeat a class to outrank Bootstrap's own. */
+.form-check-input.form-check-input {
+  background-color: var(--field-bg);
+  border: 1px solid var(--outline);
+}
+
+.form-check-input.form-check-input:hover {
+  border-color: var(--outline-hover);
+}
+
+.form-check-input.form-check-input:focus {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 0.2rem var(--signal-tint);
+}
+
+.form-check-input.form-check-input:checked {
+  background-color: var(--signal);
+  border-color: var(--signal);
+}
+
+.form-check-input.form-check-input:checked[type=checkbox] {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%2304110C' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+
+.form-check-input.form-check-input:checked[type=radio] {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%2304110C'/%3e%3c/svg%3e");
+}
+
+.form-switch .form-check-input.form-check-input {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%2393A1B0'/%3e%3c/svg%3e");
+}
+
+.form-switch .form-check-input.form-check-input:focus:not(:checked) {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%2319E3A1'/%3e%3c/svg%3e");
+}
+
+.form-switch .form-check-input.form-check-input:checked {
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%2304110C'/%3e%3c/svg%3e");
+}
+
+@media (prefers-color-scheme: light) {
+  .form-check-input.form-check-input:checked[type=checkbox] {
+    --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  }
+
+  .form-check-input.form-check-input:checked[type=radio] {
+    --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e");
+  }
+
+  .form-switch .form-check-input.form-check-input {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%234A5866'/%3e%3c/svg%3e");
+  }
+
+  .form-switch .form-check-input.form-check-input:focus:not(:checked) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23007A56'/%3e%3c/svg%3e");
+  }
+
+  .form-switch .form-check-input.form-check-input:checked {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+  }
+}
+
 /* iOS Safari auto-zooms when focusing a field with font-size < 16px. On touch
    devices, bump form controls (incl. the size="sm" variants) to 16px so tapping
    an input no longer zooms the page. Desktop keeps the compact 14px sizing. */
@@ -793,6 +862,125 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
   background: var(--field-bg) !important;
   border-color: var(--border-hover) !important;
   color: var(--text) !important;
+}
+
+.alert-success {
+  background: var(--signal-tint) !important;
+  border-color: var(--signal) !important;
+  color: var(--text) !important;
+}
+
+/* ---- dropdown menus ---------------------------------------------------------- */
+
+.dropdown-menu {
+  --bs-dropdown-bg: var(--bg-raised);
+  --bs-dropdown-color: var(--text);
+  --bs-dropdown-border-color: var(--border-hover);
+  --bs-dropdown-border-radius: var(--radius-md);
+  --bs-dropdown-link-color: var(--text);
+  --bs-dropdown-link-hover-color: var(--text);
+  --bs-dropdown-link-hover-bg: var(--bg-raised-hover);
+  --bs-dropdown-link-active-color: var(--text);
+  --bs-dropdown-link-active-bg: var(--signal-tint);
+  --bs-dropdown-link-disabled-color: var(--text-muted);
+  --bs-dropdown-header-color: var(--text-muted);
+  --bs-dropdown-item-padding-x: 1rem;
+  font-size: 0.875rem;
+  padding: 0.4rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.dropdown-menu .dropdown-item {
+  border-radius: var(--radius-sm);
+}
+
+.dropdown-menu .dropdown-item:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+
+.dropdown-menu .dropdown-header {
+  font-size: 0.75rem;
+  white-space: normal;
+}
+
+/* A dropdown or info button built on <details>: no disclosure marker. */
+details > summary.btn {
+  list-style: none;
+}
+
+details > summary.btn::-webkit-details-marker {
+  display: none;
+}
+
+/* ---- status notes: a plugin's short status after the live status ---------------- */
+
+.status-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status-note-danger {
+  color: var(--danger);
+}
+
+.status-note-warning {
+  color: var(--warn);
+}
+
+.status-note-muted {
+  color: var(--text-muted);
+}
+
+/* ---- toasts -------------------------------------------------------------------- */
+
+.app-toast {
+  --bs-toast-bg: var(--bg-raised);
+  --bs-toast-color: var(--text);
+  --bs-toast-border-color: var(--border-hover);
+  --bs-toast-border-radius: var(--radius-md);
+  --bs-toast-max-width: 380px;
+  font-size: 0.875rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  border-left: 3px solid var(--signal);
+}
+
+.app-toast-danger {
+  border-left-color: var(--danger);
+}
+
+.app-toast-icon {
+  color: var(--signal);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.app-toast-danger .app-toast-icon {
+  color: var(--danger);
+}
+
+/* A confirmation goes on its own after a few seconds, also without JavaScript;
+   it waits while the pointer or the focus is on it. */
+.app-toast-success {
+  animation: app-toast-out 0.4s ease-in 6s forwards;
+}
+
+.app-toast-success:hover,
+.app-toast-success:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes app-toast-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 .text-muted {

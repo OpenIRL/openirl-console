@@ -19,6 +19,22 @@ const publisher = (publisherUrls: UrlInfo[]) => (
 );
 
 describe('StreamPublisher', () => {
+    it("shows the plugins' action next to the title and their panel above the URLs", () => {
+        render(
+            <StreamPublisher
+        publisherUrls={[url('srt')]}
+        ingestKey={KEY}
+        streamName="Main studio"
+        action={<button type="button">Schedule</button>}
+        panel={<p>Publisher editor</p>}
+            />
+        );
+
+        expect(screen.getByText('Publisher').parentElement).toContainElement(screen.getByRole('button', {name: 'Schedule'}));
+        const urls = screen.getByText('SRT Publisher');
+        expect(screen.getByText('Publisher editor').compareDocumentPosition(urls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it('explains how to get URLs when the relay advertises none', () => {
         render(publisher([]));
 

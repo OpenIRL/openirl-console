@@ -4,8 +4,8 @@ import {PASSWORD} from './config.ts';
 import {expect, test} from './fixtures.ts';
 import {LIVE_STREAM, OFFLINE_STREAM} from './seed.ts';
 
-const livePage = `/streams/${LIVE_STREAM.ingestKey}`;
-const offlinePage = `/streams/${OFFLINE_STREAM.ingestKey}`;
+const livePage = `/streams/${LIVE_STREAM.id}`;
+const offlinePage = `/streams/${OFFLINE_STREAM.id}`;
 
 test.describe('without a session', () => {
     test.use({storageState: {cookies: [], origins: []}});

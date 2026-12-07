@@ -17,7 +17,8 @@ export interface PublisherStats {
     dropped_pkts: number;
     rtt?: number; // absent for bonded ingest — the peers carry it
     jitter?: number; // ms; reported by some protocols (e.g. RIST), not all
-    quality?: number; // percent link quality; protocol-dependent, may be absent
+    quality?: number; // percent that arrived on the first try (link quality); protocol-dependent
+    delivered?: number; // percent of the last second's packets that reached the player in time
     buffer: number;
     bitrate: number;
     throughput: number;
@@ -37,6 +38,7 @@ const PUBLISHER_FIELDS = [
     'rtt',
     'jitter',
     'quality',
+    'delivered',
     'buffer',
     'bitrate',
     'throughput',

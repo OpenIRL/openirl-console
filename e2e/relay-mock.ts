@@ -24,9 +24,29 @@ const freshState = (plugins: string[] = DEFAULT_PLUGINS): State => ({
     writes: []
 });
 
+// Like the relay: ids are never reused, not even across a reset.
+let lastId = Math.max(...seedStreams().map((stream) => stream.id));
+
 const newKey = (prefix: string) => `${prefix}${randomBytes(16).toString('hex')}`;
 
 const egressKeys = (keys: unknown): string[] => Array.isArray(keys) ? keys.map((key) => (key === '' ? newKey('play_') : String(key))) : [];
+
+// Like the relay, every player key has an id of its own, listed with the key
+// in player_keys. A plugin mock may have set ids already; those stay.
+const keyIds = new Map<string, number>();
+const withKeyIds = (stream: StreamMapping): StreamMapping => ({
+    ...stream,
+    player_keys: stream.egress_keys.map((key) => {
+        const known = stream.player_keys?.find((entry) => entry.key === key)?.id;
+        if (known !== undefined) {
+            return {id: known, key};
+        }
+        if (!keyIds.has(key)) {
+            keyIds.set(key, 1000 + keyIds.size);
+        }
+        return {id: keyIds.get(key)!, key};
+    })
+});
 
 export const handle = async (
     plugins: Record<string, MockPlugin>,
@@ -83,7 +103,7 @@ export const handle = async (
 
     if (path === '/api/v1/streams') {
         if (method === 'GET') {
-            return send(response, 200, state.streams);
+            return send(response, 200, state.streams.map(withKeyIds));
         }
         if (method === 'POST') {
             const body = await readJson(request);
@@ -91,7 +111,9 @@ export const handle = async (
             if (state.streams.some((stream) => stream.ingest_key === ingestKey)) {
                 return fail(response, 409, 'conflict', `ingest key ${ingestKey} already exists`);
             }
+            lastId += 1;
             const created: StreamMapping = {
+                id: lastId,
                 ingest_key: ingestKey,
                 name: String(body.name ?? ''),
                 egress_keys: body.egress_keys ? egressKeys(body.egress_keys) : [newKey('play_')],
@@ -100,18 +122,19 @@ export const handle = async (
                 created_at: new Date().toISOString()
             };
             state.streams.push(created);
-            return send(response, 201, created);
+            return send(response, 201, withKeyIds(created));
         }
     }
 
+    // Streams by id; a key (or anything else) in the path is an unknown stream.
     if (path.startsWith('/api/v1/streams/')) {
-        const ingestKey = decodeKey(path.slice('/api/v1/streams/'.length));
-        const stream = state.streams.find((candidate) => candidate.ingest_key === ingestKey);
+        const id = path.slice('/api/v1/streams/'.length);
+        const stream = state.streams.find((candidate) => String(candidate.id) === id);
         if (!stream) {
-            return fail(response, 404, 'not_found', `stream ${ingestKey} not found`);
+            return fail(response, 404, 'not_found', 'unknown stream');
         }
         if (method === 'GET') {
-            return send(response, 200, stream);
+            return send(response, 200, withKeyIds(stream));
         }
         if (method === 'PATCH') {
             const body = await readJson(request);
@@ -121,7 +144,7 @@ export const handle = async (
             if (body.egress_keys !== undefined) {
                 stream.egress_keys = egressKeys(body.egress_keys);
             }
-            return send(response, 200, stream);
+            return send(response, 200, withKeyIds(stream));
         }
         if (method === 'DELETE') {
             state.streams = state.streams.filter((candidate) => candidate !== stream);

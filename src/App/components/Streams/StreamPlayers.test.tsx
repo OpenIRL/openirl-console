@@ -13,13 +13,25 @@ const player = (egressKey: string, statsUrl: string | null = null) => ({
     statsUrl
 });
 
-const renderPlayers = (players: ReturnType<typeof player>[], busy = false) => {
+type Slots = {
+    playerStatus?: (index: number) => React.ReactNode;
+    playerAction?: (index: number) => React.ReactNode;
+    playerPanel?: (index: number) => React.ReactNode;
+};
+
+const renderPlayers = (players: ReturnType<typeof player>[], busy = false, slots: Slots = {}) => {
     const submitted: FormData[] = [];
     const Stub = createRoutesStub([
         {
             path: '/streams/*',
             Component: () => (
-                <StreamPlayers players={players} busy={busy} selfAction="/streams/live_a" streamName="Main studio" />
+                <StreamPlayers
+                    players={players}
+                    busy={busy}
+                    selfAction="/streams/live_a"
+                    streamName="Main studio"
+                    {...slots}
+                />
             ),
             action: async ({request}) => {
                 submitted.push(await request.formData());
@@ -90,5 +102,35 @@ describe('StreamPlayers', () => {
         const dialog = await screen.findByRole('dialog');
         expect(dialog).toHaveTextContent('Set up in NOALBS');
         expect(dialog).toHaveTextContent('"name": "Main studio"');
+    });
+
+    it("shows the plugins' status of each player", () => {
+        renderPlayers([player('play_a'), player('play_b')], false, {
+            playerStatus: (index) => (index === 1 ? (
+                <span>Key disabled</span>
+            ) : null)
+        });
+
+        expect(screen.getByText('Player 2').closest('.player-block')).toHaveTextContent('Key disabled');
+        expect(screen.getByText('Player 1').closest('.player-block')).not.toHaveTextContent('Key disabled');
+    });
+
+    it("puts the plugins' actions next to the remove button and their panels under the title", () => {
+        renderPlayers([player('play_a'), player('play_b')], false, {
+            playerAction: (index) => (
+                <button type="button">Schedule {index + 1}</button>
+            ),
+            playerPanel: (index) => (index === 0 ? (
+                <p>Editor of player 1</p>
+            ) : null)
+        });
+
+        const remove = screen.getAllByRole('button', {name: 'Remove player key'})[1];
+        expect(remove.closest('.player-actions')).toContainElement(screen.getByRole('button', {name: 'Schedule 2'}));
+        const first = screen.getByText('Player 1').closest('.player-block') as HTMLElement;
+        expect(first).toHaveTextContent('Editor of player 1');
+        expect(screen.getByText('Player 2').closest('.player-block')).not.toHaveTextContent('Editor of player');
+        const urls = screen.getAllByText('SRT play URL')[0];
+        expect(screen.getByText('Editor of player 1').compareDocumentPosition(urls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 });

@@ -24,8 +24,8 @@ async function watchViolations(page: Page) {
 
 for (const [path, status] of [
     ['/streams', 200],
-    [`/streams/${LIVE_STREAM.ingestKey}`, 200],
-    [`/streams/${OFFLINE_STREAM.ingestKey}`, 200],
+    [`/streams/${LIVE_STREAM.id}`, 200],
+    [`/streams/${OFFLINE_STREAM.id}`, 200],
     ['/system', 200],
     ['/streams/live_unknown', 404]
 ] as const) {
@@ -52,7 +52,7 @@ test('a live stream page, its QR codes and the clipboard break no policy', async
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const violations = await watchViolations(page);
 
-    await page.goto(`/streams/${LIVE_STREAM.ingestKey}`);
+    await page.goto(`/streams/${LIVE_STREAM.id}`);
     await expect(page.getByRole('heading', {name: LIVE_STREAM.name})).toBeVisible();
     await page.getByRole('button', {name: 'Moblin'}).click();
     await expect(page.getByRole('dialog').locator('svg')

@@ -13,7 +13,7 @@ export type State = {
 export type MockPluginRequest = {
     state: State;
     method: string;
-    /** The path below the plugin's namespace, e.g. "/streams/live_main0001". */
+    /** The path below the plugin's namespace, e.g. "/streams/1". */
     path: string;
     url: URL;
     request: IncomingMessage;

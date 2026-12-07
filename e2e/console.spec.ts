@@ -3,8 +3,8 @@ import {LIVE_STREAM, OFFLINE_STREAM} from './seed.ts';
 
 const pages = [
     '/streams',
-    `/streams/${LIVE_STREAM.ingestKey}`,
-    `/streams/${OFFLINE_STREAM.ingestKey}`,
+    `/streams/${LIVE_STREAM.id}`,
+    `/streams/${OFFLINE_STREAM.id}`,
     '/system'
 ];
 

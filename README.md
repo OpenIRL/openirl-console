@@ -41,8 +41,9 @@ environment. Create additional keys against the relay directly if needed.
 
 ## Requirements
 
-- OpenIRL Relay. The console uses the relay's `/api/v1` management API and
-  its public `/stats/*` endpoints. The old SRT-Live-Server API is not
+- OpenIRL Relay with stream ids (`/api/v1/streams/<id>`; the first Relay
+  release after 2.0.1). The console uses the relay's `/api/v1` management API
+  and its public `/stats/*` endpoints. The old SRT-Live-Server API is not
   supported.
 - A relay that reports `url_template` for its advertised protocols. Against
   an older relay, no connection URLs are shown.
@@ -257,12 +258,26 @@ A plugin is a directory with:
 | File | Content |
 |------|---------|
 | `plugin.ts` | manifest: relay plugin `id`, `apiVersion`, `summary`, optional `pages` (path, route file, nav entry); plain data, `satisfies PluginManifest` |
-| `index.server.ts` | `defineServerPlugin`: stream detail `loader` data and form `intents` |
-| `index.ts` | `defineClientPlugin`: stream detail `section` and `liveStatsAction` components |
+| `index.server.ts` | `defineServerPlugin`: stream detail `loader` data and form `intents` (both get the stream as `{streamId, ingestKey}` and call the relay by id; an intent may return `{error, status, data, notice}`), and a stream list `loader` read once per list |
+| `index.ts` | `defineClientPlugin`: stream detail `section`, `liveStatsAction` / `liveStatsPanel` (in the live statistics card: in its header row, under its tiles), `headerStatus` (next to the name and live status), `publisherAction` / `publisherPanel` (in the publisher card: next to its title, under it), `playerStatus` / `playerAction` / `playerPanel` (per player: after its title, next to its remove button, under its title; with the player key's id, never the key); stream list `status` (in the Status column) |
 
-Plugins import the console only through `~/plugins/api` (types and the
-`define*` helpers), `~/plugins/ui` (shared components, `TimeSeriesChart`,
-format and mask helpers) and `~/plugins/relayPlugin.server` (calls to the
+What an intent returns as `data` reaches the plugin's own stream detail
+components as `result`, so a form can show the field in error and keep what
+was entered; `error` shows as the page's alert, and `notice` (a short
+confirmation such as "Saved.") as a toast at the top right that goes away on
+its own, without moving the page. Status slots are meant for
+short pills, action slots for a button, and panels for what that button opens
+(an editor posted to the stream page), so a plugin can show and change its
+state where the stream, its publisher and its players are, without a page of
+its own.
+
+Plugins import the console only through `~/plugins/api` (types, the
+`define*` helpers and `streamPagePath(id)` for links to a stream's page),
+`~/plugins/ui` (shared components, `TimeSeriesChart`, `Toast`, `StatusNote`
+(a status slot's short status as coloured text with an icon; the live status
+stays the one pill), `LocalTime`
+for an instant in the reader's time zone ("today 17:06 (in 25 min)", UTC
+until hydration and without JavaScript), format and mask helpers) and `~/plugins/relayPlugin.server` (calls to the
 plugin's own namespace `/api/v1/plugins/<name>/…`, plus streams and system).
 The browser still never talks to the relay.
 
