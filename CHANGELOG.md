@@ -16,6 +16,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The live statistics show **Delivered** — the share of the last second's
+  packets that reached the player in time — with the link quality beneath it
+  ("Link 92.5%"). A weak link in a bond lowers the link quality while viewers
+  get everything; Delivered turns red only when packets were lost to the
+  player. Relays that do not report it show the link quality as before.
 - **Breaking:** requires a Relay with stream ids (`/api/v1/streams/<id>`).
 - Console plugins get the stream id (`streamId`) on the stream detail page,
   in its server `loader` and `intents` as well, and call their relay routes by

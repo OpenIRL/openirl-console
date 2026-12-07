@@ -18,14 +18,25 @@ type StatsGridProps = {publisher: PublisherStats};
 const StatsGrid: FC<StatsGridProps> = ({publisher}) => {
     const peers = publisher.peers ?? [];
 
-    const tiles: {icon: string; label: string; value: string | number; isDanger?: boolean}[] = [];
+    const tiles: {icon: string; label: string; value: string | number; detail?: string; isDanger?: boolean}[] = [];
     if (has(publisher.bitrate)) {
         tiles.push({icon: 'bi bi-speedometer2', label: 'Bitrate', value: formatBitrate(publisher.bitrate)});
     }
     if (has(publisher.throughput)) {
         tiles.push({icon: 'bi bi-arrow-down-up', label: 'Throughput', value: formatBitrate(publisher.throughput)});
     }
-    if (has(publisher.quality)) {
+    // What reached the player in time leads; the link quality (first-try
+    // share, lowered by recovered retransmissions) goes beneath it, since a
+    // weak link in a bond lowers it while the viewer gets everything.
+    if (has(publisher.delivered)) {
+        tiles.push({
+            icon: 'bi bi-reception-4',
+            label: 'Delivered',
+            value: `${publisher.delivered.toFixed(1)}%`,
+            detail: has(publisher.quality) ? `Link ${publisher.quality.toFixed(1)}%` : undefined,
+            isDanger: publisher.delivered < 100
+        });
+    } else if (has(publisher.quality)) {
         tiles.push({icon: 'bi bi-reception-4', label: 'Quality', value: `${publisher.quality.toFixed(1)}%`});
     }
     if (has(publisher.rtt)) {
@@ -74,6 +85,7 @@ const StatsGrid: FC<StatsGridProps> = ({publisher}) => {
             icon={tile.icon}
             label={tile.label}
             value={tile.value}
+            detail={tile.detail}
             isDanger={tile.isDanger}
                     />
                 ))}

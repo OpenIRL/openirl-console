@@ -42,6 +42,13 @@ describe('getStats', () => {
         });
     });
 
+    it('keeps the delivered share beside the link quality', async () => {
+        answer({status: 'ok', publisher: {dropped_pkts: 0, rtt: 20, buffer: 120, bitrate: 6000, throughput: 6100, uptime: 60, latency: 2000, quality: 92.5, delivered: 100}});
+
+        const result = await getStats('play_a');
+        expect(result.state === 'live' && result.publisher).toMatchObject({quality: 92.5, delivered: 100});
+    });
+
     it('reports an idle stream as offline', async () => {
         answer({status: 'ok'});
 
