@@ -273,7 +273,9 @@ its own.
 
 Plugins import the console only through `~/plugins/api` (types, the
 `define*` helpers and `streamPagePath(id)` for links to a stream's page),
-`~/plugins/ui` (shared components, `TimeSeriesChart`, `Toast`, `LocalTime`
+`~/plugins/ui` (shared components, `TimeSeriesChart`, `Toast`, `StatusNote`
+(a status slot's short status as coloured text with an icon; the live status
+stays the one pill), `LocalTime`
 for an instant in the reader's time zone ("today 17:06 (in 25 min)", UTC
 until hydration and without JavaScript), format and mask helpers) and `~/plugins/relayPlugin.server` (calls to the
 plugin's own namespace `/api/v1/plugins/<name>/…`, plus streams and system).

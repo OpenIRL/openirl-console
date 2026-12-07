@@ -845,6 +845,31 @@ details > summary.btn::-webkit-details-marker {
   display: none;
 }
 
+/* ---- status notes: a plugin's short status after the live status ---------------- */
+
+.status-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status-note-danger {
+  color: var(--danger);
+}
+
+.status-note-warning {
+  color: var(--warn);
+}
+
+.status-note-muted {
+  color: var(--text-muted);
+}
+
 /* ---- toasts -------------------------------------------------------------------- */
 
 .app-toast {

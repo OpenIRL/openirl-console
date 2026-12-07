@@ -8,6 +8,7 @@ export {default as QrCode} from '~/App/components/Ui/QrCode';
 export {default as RefreshTimer} from '~/App/components/Ui/RefreshTimer';
 export {default as SecretField} from '~/App/components/Ui/SecretField';
 export {default as StatItem} from '~/App/components/Ui/StatItem';
+export {default as StatusNote} from '~/App/components/Ui/StatusNote';
 export {default as StatusPill} from '~/App/components/Ui/StatusPill';
 export {default as Toast} from '~/App/components/Ui/Toast';
 export {useHydrated} from '~/hooks/useHydrated';
