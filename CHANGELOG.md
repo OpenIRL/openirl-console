@@ -7,12 +7,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
 ### Security
 
 - Stream pages are addressed by the stream id (`/streams/<id>`) instead of
   the ingest key, so the key no longer ends up in browser history, bookmarks,
   screen shares or access logs. Old links with the key redirect to the id. The
   access log leaves out query strings and redacts old key-style stream paths.
+  ([GHSA-cg6c-65jv-cmr6])
+- Sessions end on the server: a session older than 12 hours is rejected
+  whatever the browser keeps, logout revokes the session so a copied cookie
+  stops working, and a password change ends every session. Everyone logs in
+  once more after the update. ([GHSA-37j2-j3gh-6jpr])
+- The login rate limit counts the address the server derives, not the
+  forwarding headers a client sends, and a global cap of 100 failed attempts
+  per 15 minutes bounds the guesses behind a misconfigured proxy.
+  ([GHSA-5725-h3cm-84j5])
 
 ### Added
 
@@ -30,6 +41,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
   with an icon, so the live status stays the one pill) and `LocalTime` (an instant in the
   reader's time zone, "today 17:06 (in 25 min)"). All optional; existing
   plugins are unchanged.
+- `TRUSTED_PROXIES`: IP addresses or CIDR networks of reverse proxies that
+  reach the console from a public or Tailscale address.
 
 ### Changed
 
@@ -49,16 +62,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
   in its server `loader` and `intents` as well, and call their relay routes by
   id. They link to a stream with `streamPagePath(id)` from `~/plugins/api`.
 
-### Added
-
-- `TRUSTED_PROXIES`: IP addresses or CIDR networks of reverse proxies that
-  reach the console from a public or Tailscale address.
-
 ### Removed
 
 - `TRUST_PROXY_HOPS`. The console now trusts `X-Forwarded-*` headers from
   proxies on loopback, link-local and private addresses, with no setting. A
   set value is ignored.
+
+## [1.0.1] - 2026-12-06
+
+### Fixed
+
+- Login works behind the TLS proxy.
+- The login rate limit counts the address the proxy saw.
 
 ## [1.0.0] - 2026-12-06
 
@@ -80,5 +95,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   and a light theme that follows the system setting next to the dark one.
 
 
-[Unreleased]: https://github.com/OpenIRL/openirl-console/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/OpenIRL/openirl-console/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/OpenIRL/openirl-console/compare/1.0.1...1.1.0
+[1.0.1]: https://github.com/OpenIRL/openirl-console/compare/1.0.0...1.0.1
 [1.0.0]: https://github.com/OpenIRL/openirl-console/releases/tag/1.0.0
+[GHSA-cg6c-65jv-cmr6]: https://github.com/OpenIRL/openirl-console/security/advisories/GHSA-cg6c-65jv-cmr6
+[GHSA-37j2-j3gh-6jpr]: https://github.com/OpenIRL/openirl-console/security/advisories/GHSA-37j2-j3gh-6jpr
+[GHSA-5725-h3cm-84j5]: https://github.com/OpenIRL/openirl-console/security/advisories/GHSA-5725-h3cm-84j5
