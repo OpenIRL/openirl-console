@@ -12,6 +12,7 @@ export default defineClientPlugin<ExampleStreamData, ExampleListData>({
     streamDetail: {
         section: ExampleSection,
         liveStatsAction: ExamplePingButton,
+        liveStatsPanel: marker('live-stats-panel'),
         headerStatus: ExampleHeaderStatus,
         playerStatus: ExamplePlayerStatus,
         publisherAction: marker('publisher-action'),

@@ -63,6 +63,14 @@ test.describe('while the relay has the plugin loaded', () => {
         await expect(statuses.nth(1)).toContainText(/Example sees player 2 as key #\d+/);
     });
 
+    test('adds a panel to the live statistics card, under its tiles', async ({page}) => {
+        await page.goto(livePage);
+
+        const card = page.locator('.card', {has: page.getByText('Live statistics', {exact: true})});
+        await expect(card.getByTestId('example-live-stats-panel')).toHaveText('Example live-stats-panel');
+        await expect(card.locator('.stats-grid + [data-testid="example-live-stats-panel"]')).toHaveCount(1);
+    });
+
     test('adds an action and a panel to the publisher card and to every player', async ({page}) => {
         await page.goto(`/streams/${OFFLINE_STREAM.id}`);
 

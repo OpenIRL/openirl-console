@@ -19,9 +19,14 @@ vi.mock('~/plugins/installedUi', () => ({
             }
         },
         'test.action': {
-            streamDetail: {liveStatsAction: () => (
-                <button type="button">Kick</button>
-            )}
+            streamDetail: {
+                liveStatsAction: () => (
+                    <button type="button">Kick</button>
+                ),
+                liveStatsPanel: ({live}: StreamDetailSlotProps<unknown>) => (
+                    <p>panel {live ? 'live' : 'offline'}</p>
+                )
+            }
         },
         'test.status': {
             streamDetail: {
@@ -92,6 +97,14 @@ describe('StreamPluginSlot', () => {
         render(<StreamPluginSlot slot="liveStatsAction" active={['test.action']} data={{}} context={context} />);
 
         expect(screen.getByRole('button', {name: 'Kick'})).toBeInTheDocument();
+    });
+
+    it('renders the live stats panels with the stream context', () => {
+        render(
+            <StreamPluginSlot slot="liveStatsPanel" active={['test.action']} data={{}} context={{...context, live: false}} />
+        );
+
+        expect(screen.getByText('panel offline')).toBeInTheDocument();
     });
 
     it('hands each plugin the result of its own intent only', () => {

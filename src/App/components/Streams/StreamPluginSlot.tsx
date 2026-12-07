@@ -9,7 +9,7 @@ import {clientPlugins} from '~/plugins/installedUi';
 import {type PluginResult, resultFor} from './pluginResult';
 
 type StreamPluginSlotProps = {
-    slot: 'section' | 'liveStatsAction' | 'headerStatus' | 'publisherAction' | 'publisherPanel';
+    slot: 'section' | 'liveStatsAction' | 'liveStatsPanel' | 'headerStatus' | 'publisherAction' | 'publisherPanel';
     /** Ids of the active plugins. */
     active: string[];
     /** The plugins' loader data, by id. */

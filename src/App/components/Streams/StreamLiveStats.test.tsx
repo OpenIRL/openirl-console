@@ -34,4 +34,17 @@ describe('StreamLiveStats', () => {
 
         expect(screen.getByRole('button', {name: 'Kick'})).toBeInTheDocument();
     });
+
+    it('renders plugin panels in the card, under the tiles', () => {
+        render(
+            <StreamLiveStats
+        stats={{state: 'live', publisher: {dropped_pkts: 0, buffer: 0, bitrate: 6000, throughput: 0, uptime: 1, latency: 0}}}
+        panel={<p>Frame rate 30 fps</p>}
+            />
+        );
+
+        const panel = screen.getByText('Frame rate 30 fps');
+        expect(panel.closest('.card-body')).toBe(screen.getByText('6.00 Mbps').closest('.card-body'));
+        expect(screen.getByText('6.00 Mbps').compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
 });

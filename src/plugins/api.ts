@@ -124,6 +124,12 @@ export type ClientPlugin<Data = unknown, ListData = unknown> = {
         section?: ComponentType<StreamDetailSlotProps<Data>>;
         /** A control in the header row of the live statistics card. */
         liveStatsAction?: ComponentType<StreamDetailSlotProps<Data>>;
+        /**
+         * Content in the live statistics card, under its tiles (e.g. what a
+         * plugin measures in the live stream). Starts with its own margin;
+         * renders nothing while it has nothing to show.
+         */
+        liveStatsPanel?: ComponentType<StreamDetailSlotProps<Data>>;
         /** Short status (pills) next to the stream's name and live status. */
         headerStatus?: ComponentType<StreamDetailSlotProps<Data>>;
         /** A control in the header row of the publisher card. */

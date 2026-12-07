@@ -185,6 +185,7 @@ const StreamDetailPage: FC<Route.ComponentProps> = ({loaderData, actionData}) =>
         actions={
             <StreamPluginSlot slot="liveStatsAction" {...slot} />
         }
+        panel={<StreamPluginSlot slot="liveStatsPanel" {...slot} />}
             />
 
             <StreamPluginSlot slot="section" {...slot} />
