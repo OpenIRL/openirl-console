@@ -37,6 +37,7 @@ const mapping = (egressKeys: string[] = ['play_a', 'play_b']): StreamMapping => 
     ingest_key: KEY,
     name: 'Main studio',
     egress_keys: egressKeys,
+    player_keys: egressKeys.map((key, index) => ({id: 20 + index, key})),
     live: true,
     players: 1,
     created_at: '2026-12-01T10:00:00Z'
@@ -137,7 +138,16 @@ describe('StreamDetailPage loader', () => {
         const result = await load();
 
         expect(result.mapping).toStrictEqual({id: ID, ingest_key: KEY, name: 'Main studio', players: 1});
-        expect(Object.keys(result).sort()).toEqual(['mapping', 'plugins', 'stats', 'urls']);
+        expect(Object.keys(result).sort()).toEqual(['mapping', 'playerKeyIds', 'plugins', 'stats', 'urls']);
+    });
+
+    it('gives each shown player its key id, by key, without the key', async () => {
+        const player = (egressKey: string) => ({egressKey, urls: [], statsUrl: null});
+        vi.mocked(streamUrls).mockResolvedValue({publisher: [], players: [player('play_b'), player('play_x')]});
+
+        const result = await load();
+
+        expect(result.playerKeyIds).toEqual([21, null]);
     });
 
     it('reports unknown stats without a player key', async () => {
@@ -235,7 +245,36 @@ describe('StreamDetailPage action', () => {
         expect(streamId).toBe(ID);
         expect(ingestKey).toBe(KEY);
         expect(form.get('extra')).toBe('1');
-        expect(result).toEqual({ok: true});
+        expect(result).toEqual({ok: true, plugin: {id: 'test.plugin', data: null}});
+    });
+
+    it("hands what a plugin intent returns back to the plugin's components", async () => {
+        plugin.ping.mockResolvedValue({data: {saved: 'window'}});
+
+        const result = await post({intent: 'test-ping'});
+
+        expect(result).toEqual({ok: true, plugin: {id: 'test.plugin', data: {saved: 'window'}}});
+    });
+
+    it('answers an error a plugin intent reports with its status, text and data', async () => {
+        plugin.ping.mockResolvedValue({error: 'The window ends before it starts.', status: 422, data: {row: 1}});
+
+        const result = await post({intent: 'test-ping'});
+
+        expect(statusOf(result)).toBe(422);
+        expect(bodyOf(result)).toEqual({
+            error: 'The window ends before it starts.',
+            plugin: {id: 'test.plugin', data: {row: 1}}
+        });
+    });
+
+    it('answers a plugin error without status as 400', async () => {
+        plugin.ping.mockResolvedValue({error: 'No stream given.'});
+
+        const result = await post({intent: 'test-ping'});
+
+        expect(statusOf(result)).toBe(400);
+        expect(bodyOf(result)).toEqual({error: 'No stream given.', plugin: {id: 'test.plugin', data: null}});
     });
 
     it("answers a relay error with its status and an own text, the relay's only in the log", async () => {

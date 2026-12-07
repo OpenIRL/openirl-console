@@ -1,7 +1,7 @@
 // Stream overview list: one row per stream with the console's LED status
 // language. Stream keys never appear here — management (and reveal-on-demand)
 // lives on the per-stream subpage. Renders an empty state when there are none.
-import type {FC} from 'react';
+import type {FC, ReactNode} from 'react';
 import {Button, Card, Table} from 'react-bootstrap';
 
 import StatusPill from '~/App/components/Ui/StatusPill';
@@ -22,12 +22,15 @@ type StreamsTableProps = {
     streams: StreamRow[];
     onAdd: () => void;
     onOpen: (id: number) => void;
+    /** The plugins' status of a stream, shown after its live status. */
+    status?: (stream: StreamRow) => ReactNode;
 };
 
 const StreamsTable: FC<StreamsTableProps> = ({
     streams,
     onAdd,
-    onOpen
+    onOpen,
+    status
 }) => {
     const hydrated = useHydrated();
 
@@ -73,7 +76,10 @@ const StreamsTable: FC<StreamsTableProps> = ({
                                 <span className="name">{stream.name ? stream.name : '(unnamed)'}</span>
                             </td>
                             <td>
-                                <StatusPill live={stream.live} />
+                                <span className="d-inline-flex align-items-center flex-wrap gap-2">
+                                    <StatusPill live={stream.live} />
+                                    {status?.(stream)}
+                                </span>
                             </td>
                             <td>{stream.live ? stream.players : '—'}</td>
                             <td>{stream.player_keys}</td>

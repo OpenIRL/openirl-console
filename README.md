@@ -258,8 +258,16 @@ A plugin is a directory with:
 | File | Content |
 |------|---------|
 | `plugin.ts` | manifest: relay plugin `id`, `apiVersion`, `summary`, optional `pages` (path, route file, nav entry); plain data, `satisfies PluginManifest` |
-| `index.server.ts` | `defineServerPlugin`: stream detail `loader` data and form `intents`; both get the stream as `{streamId, ingestKey}` and call the relay by id |
-| `index.ts` | `defineClientPlugin`: stream detail `section` and `liveStatsAction` components |
+| `index.server.ts` | `defineServerPlugin`: stream detail `loader` data and form `intents` (both get the stream as `{streamId, ingestKey}` and call the relay by id; an intent may return `{error, status, data}`), and a stream list `loader` read once per list |
+| `index.ts` | `defineClientPlugin`: stream detail `section`, `liveStatsAction`, `headerStatus` (next to the name and live status), `publisherAction` / `publisherPanel` (in the publisher card: next to its title, under it), `playerStatus` / `playerAction` / `playerPanel` (per player: after its title, next to its remove button, under its title; with the player key's id, never the key); stream list `status` (in the Status column) |
+
+What an intent returns as `data` reaches the plugin's own stream detail
+components as `result`, so a form can show the field in error and keep what
+was entered; `error` shows as the page's alert. Status slots are meant for
+short pills, action slots for a button, and panels for what that button opens
+(an editor posted to the stream page), so a plugin can show and change its
+state where the stream, its publisher and its players are, without a page of
+its own.
 
 Plugins import the console only through `~/plugins/api` (types, the
 `define*` helpers and `streamPagePath(id)` for links to a stream's page),

@@ -2,17 +2,22 @@ import {defineServerPlugin} from '~/plugins/api';
 import {relayPlugin} from '~/plugins/relayPlugin.server';
 
 import manifest from './plugin';
-import type {ExampleStreamData} from './types';
+import type {ExampleListData, ExamplePingResult, ExampleStreamData} from './types';
 
 const relay = relayPlugin(manifest.id);
 
-export default defineServerPlugin<ExampleStreamData>({
+export default defineServerPlugin<ExampleStreamData, ExampleListData>({
     streamDetail: {
         loader: ({streamId}) => relay.get<ExampleStreamData>(`/streams/${streamId}`),
         intents: {
             'example-ping': async ({streamId}) => {
-                await relay.post(`/streams/${streamId}`);
+                const {pings} = await relay.post<ExampleStreamData>(`/streams/${streamId}`);
+                const data: ExamplePingResult = {pinged: pings};
+                return {data};
             }
         }
+    },
+    streamList: {
+        loader: () => relay.get<ExampleListData>('/streams')
     }
 });

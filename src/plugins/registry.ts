@@ -80,11 +80,25 @@ export async function streamDetailData(
 
 /** The installed plugin handler for a stream detail form intent, if any. */
 export function findIntent(serverPlugins: Record<string, ServerPlugin>, intent: string) {
-    for (const plugin of Object.values(serverPlugins)) {
+    for (const [pluginId, plugin] of Object.entries(serverPlugins)) {
         const handler = plugin.streamDetail?.intents?.[intent];
         if (handler) {
-            return handler;
+            return {pluginId, handler};
         }
     }
     return null;
+}
+
+/** The active plugins' stream list loader data, keyed by plugin id; failures become null. */
+export async function streamListData(
+    serverPlugins: Record<string, ServerPlugin>,
+    active: string[]
+): Promise<Record<string, unknown>> {
+    const entries = await Promise.all(
+        active.flatMap((id) => {
+            const loader = serverPlugins[id]?.streamList?.loader;
+            return loader ? [loader().then((data) => [id, data] as const, () => [id, null] as const)] : [];
+        })
+    );
+    return Object.fromEntries(entries);
 }

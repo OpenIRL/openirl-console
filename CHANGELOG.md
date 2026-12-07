@@ -14,6 +14,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
   screen shares or access logs. Old links with the key redirect to the id. The
   access log leaves out query strings and redacts old key-style stream paths.
 
+### Added
+
+- Plugin API: plugins can show their status where it belongs — in the
+  stream list's Status column, next to a stream's name and live status, and
+  next to each player (by the player key's id, never the key) — and a stream
+  list loader reads their data once per list. The publisher card and every
+  player also take a plugin button and, under their title, a panel for what
+  it opens. A plugin intent can return data
+  to its own components (the field in error, what was entered) and an error
+  with its status. All optional; existing plugins are unchanged.
+
 ### Changed
 
 - The live statistics show **Delivered** — the share of the last second's

@@ -36,6 +36,49 @@ test.describe('while the relay has the plugin loaded', () => {
         expect(await relay.writes()).toEqual([`POST /api/v1/plugins/example/streams/${LIVE_STREAM.id}`]);
     });
 
+    test("shows what its intent handed back next to the stream's name", async ({page}) => {
+        await page.goto(livePage);
+        await expect(page.getByTestId('example-header-status')).toBeHidden();
+
+        await page.getByRole('button', {name: 'Ping'}).click();
+
+        await expect(page.getByRole('heading', {level: 1})).toContainText('Ping 1 sent');
+    });
+
+    test('adds a status to every player, with the key id instead of the key', async ({page}) => {
+        await page.goto(`/streams/${OFFLINE_STREAM.id}`);
+
+        const statuses = page.getByTestId('example-player-status');
+        await expect(statuses).toHaveCount(2);
+        await expect(statuses.first()).toContainText(/Example sees player 1 as key #\d+/);
+        await expect(statuses.nth(1)).toContainText(/Example sees player 2 as key #\d+/);
+    });
+
+    test('adds an action and a panel to the publisher card and to every player', async ({page}) => {
+        await page.goto(`/streams/${OFFLINE_STREAM.id}`);
+
+        const publisher = page.locator('.card', {has: page.getByText('Publisher', {exact: true})});
+        await expect(publisher.getByTestId('example-publisher-action')).toHaveText('Example publisher-action');
+        await expect(publisher.getByTestId('example-publisher-panel')).toHaveText('Example publisher-panel');
+        const second = page.locator('.player-block').nth(1);
+        await expect(second.locator('.player-actions').getByTestId('example-player-action')).toHaveText(
+            'Example player-action of player 2'
+        );
+        await expect(second.getByTestId('example-player-panel')).toHaveText('Example player-panel of player 2');
+    });
+
+    test('adds a status to the stream list from its list data', async ({page}) => {
+        await page.goto(livePage);
+        await page.getByRole('button', {name: 'Ping'}).click();
+        await expect(page.getByTestId('example-section')).toContainText('Pings: 1');
+
+        await page.goto('/streams');
+
+        const row = page.getByRole('row', {name: new RegExp(LIVE_STREAM.name)});
+        await expect(row.getByTestId('example-list-status')).toHaveText('1 ping');
+        await expect(page.getByTestId('example-list-status')).toHaveCount(1);
+    });
+
     test('hides the live-stats action while the stream is offline', async ({page}) => {
         await page.goto(`/streams/${OFFLINE_STREAM.id}`);
 
@@ -52,6 +95,8 @@ test.describe('while the relay does not have the plugin loaded', () => {
         await expect(page.getByRole('link', {name: 'Example'})).toBeHidden();
         await expect(page.getByTestId('example-section')).toBeHidden();
         await expect(page.getByRole('button', {name: 'Ping'})).toBeHidden();
+        await expect(page.getByTestId('example-player-status')).toHaveCount(0);
+        await expect(page.getByTestId(/^example-(publisher|player)-/)).toHaveCount(0);
     });
 
     test('still guards and serves its page, which reports the plugin as missing', async ({page}) => {

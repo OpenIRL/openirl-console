@@ -58,4 +58,21 @@ describe('StreamsTable', () => {
         render(table);
         expect(screen.getAllByRole('row')[1]).toHaveTextContent(new Date(created).toLocaleDateString());
     });
+
+    it("shows the plugins' status of each stream next to its own", () => {
+        render(
+            <StreamsTable
+        streams={[stream({id: 4}), stream({id: 5, live: false})]}
+        onAdd={() => {}}
+        onOpen={() => {}}
+        status={(row) => (row.id === 4 ? (
+            <span>Frozen picture</span>
+        ) : null)}
+            />
+        );
+
+        const rows = screen.getAllByRole('row').slice(1);
+        expect(rows[0]).toHaveTextContent('Frozen picture');
+        expect(rows[1]).not.toHaveTextContent('Frozen picture');
+    });
 });

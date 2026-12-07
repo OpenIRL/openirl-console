@@ -17,6 +17,7 @@ import {getSystem} from '~/api/services/system.server';
 import StreamDetailHeader from '~/App/components/Streams/StreamDetailHeader';
 import StreamLiveStats from '~/App/components/Streams/StreamLiveStats';
 import StreamPlayers from '~/App/components/Streams/StreamPlayers';
+import StreamPlayerSlot from '~/App/components/Streams/StreamPlayerSlot';
 import StreamPluginSlot from '~/App/components/Streams/StreamPluginSlot';
 import StreamPublisher from '~/App/components/Streams/StreamPublisher';
 import StreamSettings from '~/App/components/Streams/StreamSettings';
@@ -66,9 +67,13 @@ export async function loader({params}: Route.LoaderArgs) {
     const active = activePluginIds(installedPlugins, system);
     const pluginData = await streamDetailData(serverPlugins, active, {streamId: mapping.id, ingestKey: mapping.ingest_key});
 
-    // The player keys reach the page inside the URLs only.
+    // The player keys reach the page inside the URLs only; plugins get the
+    // relay's id of each shown player's key, never the key.
     const shown = pick(mapping, ['id', 'ingest_key', 'name', 'players']);
-    return {mapping: shown, stats, urls, plugins: {active, data: pluginData}};
+    const playerKeyIds = urls.players.map(
+        (player) => mapping.player_keys?.find((entry) => entry.key === player.egressKey)?.id ?? null
+    );
+    return {mapping: shown, stats, urls, playerKeyIds, plugins: {active, data: pluginData}};
 }
 
 export async function action({request, params}: Route.ActionArgs) {
@@ -115,8 +120,12 @@ export async function action({request, params}: Route.ActionArgs) {
         const pluginIntent = typeof intent === 'string' ? findIntent(serverPlugins, intent) : null;
         if (pluginIntent) {
             const {ingest_key: ingestKey} = await getStream(id);
-            await pluginIntent({streamId: id, ingestKey, form});
-            return {ok: true};
+            const result = await pluginIntent.handler({streamId: id, ingestKey, form});
+            const plugin = {id: pluginIntent.pluginId, data: result?.data ?? null};
+            if (result?.error) {
+                return data({error: result.error, plugin}, {status: result.status ?? 400});
+            }
+            return {ok: true, plugin};
         }
     } catch (error) {
         if (error instanceof RelayApiError) {
@@ -128,7 +137,7 @@ export async function action({request, params}: Route.ActionArgs) {
 }
 
 const StreamDetailPage: FC<Route.ComponentProps> = ({loaderData, actionData}) => {
-    const {mapping, stats, urls, plugins} = loaderData;
+    const {mapping, stats, urls, playerKeyIds, plugins} = loaderData;
     const navigation = useNavigation();
     const busy = navigation.state !== 'idle';
     const {refreshSeconds, setRefreshSeconds, seconds} = useRefreshCadence();
@@ -139,6 +148,9 @@ const StreamDetailPage: FC<Route.ComponentProps> = ({loaderData, actionData}) =>
     // this stream's URL explicitly.
     const selfAction = streamPagePath(mapping.id);
     const pluginContext = {streamId: mapping.id, ingestKey: mapping.ingest_key, live, busy, selfAction};
+    // What a plugin intent of the submission just made handed back to its components.
+    const result = actionData && 'plugin' in actionData ? actionData.plugin : null;
+    const slot = {active: plugins.active, data: plugins.data, context: pluginContext, result};
 
     return (
         <>
@@ -155,6 +167,7 @@ const StreamDetailPage: FC<Route.ComponentProps> = ({loaderData, actionData}) =>
         refreshSeconds={refreshSeconds}
         setRefreshSeconds={setRefreshSeconds}
         seconds={seconds}
+        status={<StreamPluginSlot slot="headerStatus" {...slot} />}
             />
 
             {actionData && 'error' in actionData && actionData.error ? (
@@ -164,16 +177,18 @@ const StreamDetailPage: FC<Route.ComponentProps> = ({loaderData, actionData}) =>
             <StreamLiveStats
         stats={stats}
         actions={
-            <StreamPluginSlot slot="liveStatsAction" active={plugins.active} data={plugins.data} context={pluginContext} />
+            <StreamPluginSlot slot="liveStatsAction" {...slot} />
         }
             />
 
-            <StreamPluginSlot slot="section" active={plugins.active} data={plugins.data} context={pluginContext} />
+            <StreamPluginSlot slot="section" {...slot} />
 
             <StreamPublisher
         publisherUrls={urls.publisher}
         ingestKey={mapping.ingest_key}
         streamName={mapping.name}
+        action={<StreamPluginSlot slot="publisherAction" {...slot} />}
+        panel={<StreamPluginSlot slot="publisherPanel" {...slot} />}
             />
 
             <StreamPlayers
@@ -181,6 +196,15 @@ const StreamDetailPage: FC<Route.ComponentProps> = ({loaderData, actionData}) =>
         busy={busy}
         selfAction={selfAction}
         streamName={mapping.name}
+        playerStatus={(index) => (
+            <StreamPlayerSlot slot="playerStatus" {...slot} playerIndex={index} playerKeyId={playerKeyIds[index] ?? null} />
+        )}
+        playerAction={(index) => (
+            <StreamPlayerSlot slot="playerAction" {...slot} playerIndex={index} playerKeyId={playerKeyIds[index] ?? null} />
+        )}
+        playerPanel={(index) => (
+            <StreamPlayerSlot slot="playerPanel" {...slot} playerIndex={index} playerKeyId={playerKeyIds[index] ?? null} />
+        )}
             />
 
             <StreamSettings name={mapping.name} busy={busy} selfAction={selfAction} />

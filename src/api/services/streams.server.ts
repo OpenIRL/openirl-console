@@ -7,6 +7,8 @@ export interface StreamMapping {
     ingest_key: string;
     name: string;
     egress_keys: string[];
+    /** The player keys with the relay's ids, in the order of egress_keys (older relays omit it). */
+    player_keys?: {id: number; key: string}[];
     live: boolean;
     players: number;
     created_at: string;

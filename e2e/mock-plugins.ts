@@ -17,6 +17,10 @@ const example: MockPlugin = {
             send(response, 200, {greeting: EXAMPLE_GREETING});
             return true;
         }
+        if (method === 'GET' && path === '/streams') {
+            send(response, 200, {pings: examplePings});
+            return true;
+        }
         if (!path.startsWith('/streams/')) {
             return false;
         }

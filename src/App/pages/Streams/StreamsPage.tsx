@@ -1,7 +1,8 @@
 // Stream overview: one row per stream, status via the console's LED
 // language. Stream keys never appear here — management (and reveal-on-
-// demand) lives on the per-stream subpage. The list refreshes every 5 s to
-// keep live/viewer state current.
+// demand) lives on the per-stream subpage. Active plugins add their status
+// per stream (streamList slot). The list refreshes every 5 s to keep
+// live/viewer state current.
 import {data, useNavigate, useRevalidator} from 'react-router';
 import {type FC, useEffect, useState} from 'react';
 import {Button} from 'react-bootstrap';
@@ -10,12 +11,19 @@ import type {Route} from './+types/StreamsPage';
 import {RelayApiError} from '~/api/index.server';
 import {relayErrorMessage} from '~/api/relayErrors.server';
 import {createStream, listStreams} from '~/api/services/streams.server';
+import {getSystem} from '~/api/services/system.server';
 import AddStreamDialog from '~/App/components/Streams/AddStreamDialog';
+import StreamListSlot from '~/App/components/Streams/StreamListSlot';
 import StreamsTable, {type StreamRow} from '~/App/components/Streams/StreamsTable';
+import {installedPlugins} from '~/plugins/installed';
+import {serverPlugins} from '~/plugins/installed.server';
+import {activePluginIds, streamListData} from '~/plugins/registry';
 import {streamPagePath} from '~/utils/streamPath';
 
 export async function loader() {
-    const streams = await listStreams();
+    const [streams, system] = await Promise.all([listStreams(), getSystem().catch(() => null)]);
+    const active = activePluginIds(installedPlugins, system);
+    const pluginData = await streamListData(serverPlugins, active);
     return {
         streams: streams.map((stream): StreamRow => ({
             id: stream.id,
@@ -24,7 +32,8 @@ export async function loader() {
             players: stream.players,
             player_keys: stream.egress_keys.length,
             created_at: stream.created_at
-        }))
+        })),
+        plugins: {active, data: pluginData}
     };
 }
 
@@ -57,7 +66,7 @@ export async function action({request}: Route.ActionArgs) {
 }
 
 const StreamsPage: FC<Route.ComponentProps> = ({loaderData}) => {
-    const {streams} = loaderData;
+    const {streams, plugins} = loaderData;
     const navigate = useNavigate();
     const revalidator = useRevalidator();
     const [addDialogOpen, setAddDialogOpen] = useState(false);
@@ -85,6 +94,9 @@ const StreamsPage: FC<Route.ComponentProps> = ({loaderData}) => {
         streams={streams}
         onAdd={() => setAddDialogOpen(true)}
         onOpen={(id) => navigate(streamPagePath(id))}
+        status={(stream) => (
+            <StreamListSlot active={plugins.active} data={plugins.data} streamId={stream.id} live={stream.live} />
+        )}
             />
 
             <AddStreamDialog open={addDialogOpen} onClose={() => setAddDialogOpen(false)} />
