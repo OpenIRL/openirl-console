@@ -795,6 +795,100 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
   color: var(--text) !important;
 }
 
+.alert-success {
+  background: var(--signal-tint) !important;
+  border-color: var(--signal) !important;
+  color: var(--text) !important;
+}
+
+/* ---- dropdown menus ---------------------------------------------------------- */
+
+.dropdown-menu {
+  --bs-dropdown-bg: var(--bg-raised);
+  --bs-dropdown-color: var(--text);
+  --bs-dropdown-border-color: var(--border-hover);
+  --bs-dropdown-border-radius: var(--radius-md);
+  --bs-dropdown-link-color: var(--text);
+  --bs-dropdown-link-hover-color: var(--text);
+  --bs-dropdown-link-hover-bg: var(--bg-raised-hover);
+  --bs-dropdown-link-active-color: var(--text);
+  --bs-dropdown-link-active-bg: var(--signal-tint);
+  --bs-dropdown-link-disabled-color: var(--text-muted);
+  --bs-dropdown-header-color: var(--text-muted);
+  --bs-dropdown-item-padding-x: 1rem;
+  font-size: 0.875rem;
+  padding: 0.4rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.dropdown-menu .dropdown-item {
+  border-radius: var(--radius-sm);
+}
+
+.dropdown-menu .dropdown-item:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+
+.dropdown-menu .dropdown-header {
+  font-size: 0.75rem;
+  white-space: normal;
+}
+
+/* A dropdown or info button built on <details>: no disclosure marker. */
+details > summary.btn {
+  list-style: none;
+}
+
+details > summary.btn::-webkit-details-marker {
+  display: none;
+}
+
+/* ---- toasts -------------------------------------------------------------------- */
+
+.app-toast {
+  --bs-toast-bg: var(--bg-raised);
+  --bs-toast-color: var(--text);
+  --bs-toast-border-color: var(--border-hover);
+  --bs-toast-border-radius: var(--radius-md);
+  --bs-toast-max-width: 380px;
+  font-size: 0.875rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  border-left: 3px solid var(--signal);
+}
+
+.app-toast-danger {
+  border-left-color: var(--danger);
+}
+
+.app-toast-icon {
+  color: var(--signal);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.app-toast-danger .app-toast-icon {
+  color: var(--danger);
+}
+
+/* A confirmation goes on its own after a few seconds, also without JavaScript;
+   it waits while the pointer or the focus is on it. */
+.app-toast-success {
+  animation: app-toast-out 0.4s ease-in 6s forwards;
+}
+
+.app-toast-success:hover,
+.app-toast-success:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes app-toast-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 .text-muted {
   color: var(--text-muted) !important;
 }

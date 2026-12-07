@@ -71,6 +71,8 @@ export type IntentResult = {
     error?: string;
     status?: number;
     data?: unknown;
+    /** A short confirmation ("Saved."), shown as a toast that goes away on its own. */
+    notice?: string;
 };
 
 export type StreamDetailServer<Data> = {

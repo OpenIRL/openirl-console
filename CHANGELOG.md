@@ -22,11 +22,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
   list loader reads their data once per list. The publisher card and every
   player also take a plugin button and, under their title, a panel for what
   it opens. A plugin intent can return data
-  to its own components (the field in error, what was entered) and an error
-  with its status. All optional; existing plugins are unchanged.
+  to its own components (the field in error, what was entered), an error
+  with its status, and a `notice` the page shows as a toast that goes away on
+  its own. `~/plugins/ui` adds `Toast` and `LocalTime` (an instant in the
+  reader's time zone, "today 17:06 (in 25 min)"). All optional; existing
+  plugins are unchanged.
 
 ### Changed
 
+- The theme styles dropdown menus, success alerts and toasts for the dark
+  and the light scheme; before, a hovered menu item and a success alert were
+  white on white in the dark one.
 - The live statistics show **Delivered** — the share of the last second's
   packets that reached the player in time — with the link quality beneath it
   ("Link 92.5%"). A weak link in a bond lowers the link quality while viewers

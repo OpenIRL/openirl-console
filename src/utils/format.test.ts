@@ -5,6 +5,8 @@ import {
     formatBitrateTick,
     formatBytes,
     formatDuration,
+    formatLocalDateTime,
+    formatRelative,
     formatUptime,
     formatUtcDate,
     formatUtcDateTime
@@ -63,5 +65,44 @@ describe('formatUtcDateTime', () => {
 
     it('keeps an invalid date readable', () => {
         expect(formatUtcDateTime(new Date('not a date'))).toBe('Invalid Date');
+    });
+});
+
+describe('formatLocalDateTime', () => {
+    // Local dates: the test reads the same in any time zone; the clock is the runner's (12 or 24 hours).
+    const now = new Date(2026, 11, 7, 12, 0);
+    const clock = (hours: number, minutes: number) => new RegExp(`^(${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}|${String(hours % 12 || 12).padStart(2, '0')}:${String(minutes).padStart(2, '0')} [ap]m)$`);
+
+    it('says today, tomorrow and yesterday', () => {
+        expect(formatLocalDateTime(new Date(2026, 11, 7, 17, 6), now)).toMatch(/^today /);
+        expect(formatLocalDateTime(new Date(2026, 11, 7, 17, 6), now).slice(6)).toMatch(clock(17, 6));
+        expect(formatLocalDateTime(new Date(2026, 11, 8, 9, 0), now)).toMatch(/^tomorrow /);
+        expect(formatLocalDateTime(new Date(2026, 11, 6, 9, 0), now)).toMatch(/^yesterday /);
+    });
+
+    it('names the weekday within the week, and the date beyond', () => {
+        expect(formatLocalDateTime(new Date(2026, 11, 10, 18, 0), now)).toMatch(/^Thu \d/);
+        expect(formatLocalDateTime(new Date(2026, 11, 24, 18, 0), now)).toMatch(/^Thu 24 Dec, /);
+        expect(formatLocalDateTime(new Date(2027, 11, 24, 18, 0), now)).toMatch(/^Fri 24 Dec 2027, /);
+    });
+
+    it('passes an invalid date through', () => {
+        expect(formatLocalDateTime(new Date('x'), now)).toBe('Invalid Date');
+    });
+});
+
+describe('formatRelative', () => {
+    const now = new Date('2026-12-07T12:00:00Z');
+    const at = (seconds: number) => new Date(now.getTime() + seconds * 1000);
+
+    it.each([
+        [30, 'in under a minute'],
+        [25 * 60, 'in 25 min'],
+        [3 * 3600, 'in 3 h'],
+        [3 * 86_400, 'in 3 days'],
+        [-5 * 60, '5 min ago'],
+        [-10, 'just now']
+    ])('%i s ahead reads "%s"', (seconds, text) => {
+        expect(formatRelative(at(seconds), now)).toBe(text);
     });
 });

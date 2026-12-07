@@ -18,6 +18,7 @@ import StreamDetailHeader from '~/App/components/Streams/StreamDetailHeader';
 import StreamLiveStats from '~/App/components/Streams/StreamLiveStats';
 import StreamPlayers from '~/App/components/Streams/StreamPlayers';
 import StreamPlayerSlot from '~/App/components/Streams/StreamPlayerSlot';
+import Toast from '~/App/components/Ui/Toast';
 import StreamPluginSlot from '~/App/components/Streams/StreamPluginSlot';
 import StreamPublisher from '~/App/components/Streams/StreamPublisher';
 import StreamSettings from '~/App/components/Streams/StreamSettings';
@@ -125,7 +126,9 @@ export async function action({request, params}: Route.ActionArgs) {
             if (result?.error) {
                 return data({error: result.error, plugin}, {status: result.status ?? 400});
             }
-            return {ok: true, plugin};
+            // A fresh id shows the toast again for the same notice twice in a row.
+            const notice = result?.notice ? {text: result.notice, id: crypto.randomUUID()} : undefined;
+            return {ok: true, plugin, notice};
         }
     } catch (error) {
         if (error instanceof RelayApiError) {
@@ -172,6 +175,9 @@ const StreamDetailPage: FC<Route.ComponentProps> = ({loaderData, actionData}) =>
 
             {actionData && 'error' in actionData && actionData.error ? (
                 <Alert variant="danger">{actionData.error}</Alert>
+            ) : null}
+            {actionData && 'notice' in actionData && actionData.notice ? (
+                <Toast key={actionData.notice.id} message={actionData.notice.text} />
             ) : null}
 
             <StreamLiveStats

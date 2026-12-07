@@ -45,6 +45,15 @@ test.describe('while the relay has the plugin loaded', () => {
         await expect(page.getByRole('heading', {level: 1})).toContainText('Ping 1 sent');
     });
 
+    test('shows its notice as a toast that goes away on its own', async ({page}) => {
+        await page.goto(livePage);
+        await page.getByRole('button', {name: 'Ping'}).click();
+
+        const toast = page.getByRole('status').filter({hasText: 'Ping 1 sent.'});
+        await expect(toast).toBeVisible();
+        await expect(toast).toBeHidden({timeout: 10_000});
+    });
+
     test('adds a status to every player, with the key id instead of the key', async ({page}) => {
         await page.goto(`/streams/${OFFLINE_STREAM.id}`);
 

@@ -13,7 +13,7 @@ export default defineServerPlugin<ExampleStreamData, ExampleListData>({
             'example-ping': async ({streamId}) => {
                 const {pings} = await relay.post<ExampleStreamData>(`/streams/${streamId}`);
                 const data: ExamplePingResult = {pinged: pings};
-                return {data};
+                return {data, notice: `Ping ${pings} sent.`};
             }
         }
     },
